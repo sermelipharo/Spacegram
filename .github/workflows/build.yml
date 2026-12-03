@@ -43,6 +43,7 @@ jobs:
       - name: Fetch submodules
         run: |
           git config --global url."https://github.com/".insteadOf git@github.com:
+          git config submodule.tools/agent-harness.update none
           git submodule update --init --recursive
 
       - name: Select Xcode
@@ -155,6 +156,8 @@ jobs:
             -workspace Telegram-Mac.xcworkspace \
             -scheme Telegram \
             -configuration Debug \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
             -destination 'generic/platform=macOS' \
             -derivedDataPath build/DerivedData \
             ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
