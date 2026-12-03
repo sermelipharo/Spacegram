@@ -44,6 +44,7 @@ jobs:
         run: |
           git config --global url."https://github.com/".insteadOf git@github.com:
           git config submodule.tools/agent-harness.update none
+          git config submodule.submodules/telegram-ios.url https://github.com/TelegramMessenger/Telegram-iOS.git
           git submodule update --init --recursive
 
       - name: Select Xcode
