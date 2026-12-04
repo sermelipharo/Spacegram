@@ -2167,7 +2167,7 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSUserNotificationCenterD
     }
     
     private func holdDatabaseQueuesUntilExit() {
-        let queues = [Postbox.sharedQueue, AccountManager<TelegramAccountManagerTypes>.sharedQueue]
+        let queues = [Postbox.sharedQueue]
         let held = DispatchSemaphore(value: 0)
         for queue in queues {
             queue.async {

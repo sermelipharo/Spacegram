@@ -382,7 +382,7 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
             let title: String
             switch tab {
             case .allChats:
-                title = strings().chatListFilterAllChats
+                title = L.chatList.filterAllChats
             case let .filter(_, folderTitle, _, _):
                 title = folderTitle.text
             }
@@ -729,7 +729,7 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
         let context = self.context
 
         if includesSettings {
-            items.append(ContextMenuItem(strings().accountViewControllerTitle, handler: { [weak self] in
+            items.append(ContextMenuItem(L.accountViewController.title, handler: { [weak self] in
                 guard let self else { return }
                 self.context.bindings.rootNavigation().push(AccountViewController(self.context))
             }, itemImage: MenuAnimation.menu_gear.value))
