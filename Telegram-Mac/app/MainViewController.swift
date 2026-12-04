@@ -161,6 +161,14 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
     private let news: NewsController<AccountContext>
     private let layoutDisposable:MetaDisposable = MetaDisposable()
     private let connectingStatusDisposable = MetaDisposable()
+    private let compactMenuButton = ImageButton()
+    private let compactStrip = View(frame: .zero)
+    private let compactFoldersButton = ImageButton()
+    private let compactSearchButton = ImageButton()
+    private var compactHasFolders = false
+    private var compactFilterData: FilterData?
+    private let compactMenuDisposable = MetaDisposable()
+    private var compactMenuVisible = false
     private var connectingChrome: MainConnectingStatusChrome?
     private var updateChrome: MainUpdateChrome?
     private func layoutUpdateOverlay(_ state: SplitViewState, parentSize: NSSize) {
@@ -188,6 +196,7 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
         layoutUpdateOverlay(context.layout, parentSize: size)
         layoutConnectingStatusView()
         updateChatListBottomOverlays()
+        layoutCompactMenuButton()
     }
 
     private func updateButtonBottomY(_ bottomY: CGFloat) -> CGFloat {
@@ -354,11 +363,126 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
             self.updateChatListBottomOverlays()
         }))
         
+        setupCompactControls()
+
         tabController.didChangedIndex = { [weak self] index in
             self?.checkSettings(index)
             self?.updateChatListBottomOverlays()
             self?.recordTabUsage()
         }
+    }
+
+    private func showCompactFoldersMenu(_ control: Control) {
+        guard let filterData = compactFilterData, let event = NSApp.currentEvent else {
+            return
+        }
+        let context = self.context
+        let menu = ContextMenu(betterInside: true)
+        for tab in filterData.tabs {
+            let title: String
+            switch tab {
+            case .allChats:
+                title = strings().chatListFilterAllChats
+            case let .filter(_, folderTitle, _, _):
+                title = folderTitle.text
+            }
+            menu.addItem(ContextMenuItem(title, handler: {
+                navigateToChatListFilter(tab.id, context: context)
+            }, state: tab.id == filterData.filter.id ? .on : nil))
+        }
+        AppMenu.show(menu: menu, event: event, for: control)
+    }
+
+    private var compactStripHeight: CGFloat {
+        return compactHasFolders ? 152 : 108
+    }
+
+    private func updateCompactInsets() {
+        tabController.updateContainerContentInsets(NSEdgeInsets(top: 0, left: 0, bottom: compactMenuVisible ? compactStripHeight : 0, right: 0), transition: .immediate)
+    }
+
+    private func layoutCompactMenuButton() {
+        compactMenuButton.set(image: theme.icons.tab_settings, for: .Normal)
+        compactFoldersButton.set(image: MainViewController.burgerImage(color: theme.colors.grayIcon), for: .Normal)
+        compactSearchButton.set(image: MainViewController.loupeImage(color: theme.colors.grayIcon), for: .Normal)
+        compactStrip.backgroundColor = .clear
+        compactStrip.frame = NSMakeRect(0, bounds.height - compactStripHeight, bounds.width, compactStripHeight)
+        let x = floor((bounds.width - compactMenuButton.frame.width) / 2)
+        let y = bounds.height - compactMenuButton.frame.height - 10
+        compactMenuButton.setFrameOrigin(NSMakePoint(x, y))
+        compactFoldersButton.setFrameOrigin(NSMakePoint(x, y - compactFoldersButton.frame.height))
+        compactSearchButton.setFrameOrigin(NSMakePoint(x, y - compactFoldersButton.frame.height * (compactHasFolders ? 2 : 1)))
+    }
+
+    private static func loupeImage(color: NSColor) -> CGImage {
+        let size = NSMakeSize(20, 20)
+        let image = NSImage(size: size, flipped: false) { _ in
+            color.setStroke()
+            let circle = NSBezierPath(ovalIn: NSMakeRect(2, 6, 11, 11))
+            circle.lineWidth = 2
+            circle.stroke()
+            let handle = NSBezierPath()
+            handle.lineWidth = 2
+            handle.lineCapStyle = .round
+            handle.move(to: NSMakePoint(11.5, 7.5))
+            handle.line(to: NSMakePoint(17, 2))
+            handle.stroke()
+            return true
+        }
+        return image.cgImage(forProposedRect: nil, context: nil, hints: nil)!
+    }
+
+    private static func burgerImage(color: NSColor) -> CGImage {
+        let size = NSMakeSize(20, 14)
+        let image = NSImage(size: size, flipped: false) { _ in
+            color.setFill()
+            for index in 0 ..< 3 {
+                NSBezierPath(roundedRect: NSMakeRect(0, CGFloat(index) * 6, size.width, 2), xRadius: 1, yRadius: 1).fill()
+            }
+            return true
+        }
+        return image.cgImage(forProposedRect: nil, context: nil, hints: nil)!
+    }
+
+    private func setupCompactControls() {
+        compactMenuButton.autohighlight = false
+        compactMenuButton.scaleOnClick = true
+        compactMenuButton.setFrameSize(NSMakeSize(44, 44))
+        compactMenuButton.isHidden = true
+        compactMenuButton.set(handler: { [weak self] control in
+            self?.showFastSettings(control, includesSettings: true)
+        }, for: .Click)
+        compactStrip.isHidden = true
+        addSubview(compactStrip)
+        addSubview(compactMenuButton)
+        compactFoldersButton.autohighlight = false
+        compactFoldersButton.scaleOnClick = true
+        compactFoldersButton.setFrameSize(NSMakeSize(44, 44))
+        compactFoldersButton.isHidden = true
+        compactFoldersButton.set(handler: { [weak self] control in
+            self?.showCompactFoldersMenu(control)
+        }, for: .Click)
+        addSubview(compactFoldersButton)
+        compactSearchButton.autohighlight = false
+        compactSearchButton.scaleOnClick = true
+        compactSearchButton.setFrameSize(NSMakeSize(44, 44))
+        compactSearchButton.isHidden = true
+        compactSearchButton.set(handler: { _ in
+            NotificationCenter.default.post(name: .spacegramCompactSearch, object: nil)
+        }, for: .Click)
+        addSubview(compactSearchButton)
+        compactMenuDisposable.set(combineLatest(queue: .mainQueue(), context.layoutValue, chatList.filterSignal).start(next: { [weak self] layout, filterData in
+            guard let self else { return }
+            self.compactFilterData = filterData
+            self.compactHasFolders = !filterData.isEmpty
+            self.compactMenuVisible = layout == .minimisize
+            self.compactMenuButton.isHidden = !self.compactMenuVisible
+            self.compactFoldersButton.isHidden = !(self.compactMenuVisible && self.compactHasFolders)
+            self.compactStrip.isHidden = !self.compactMenuVisible
+            self.compactSearchButton.isHidden = !self.compactMenuVisible
+            self.layoutCompactMenuButton()
+            self.updateCompactInsets()
+        }))
     }
 
     private func recordTabUsage() {
@@ -568,7 +692,7 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
     private let settingsDisposable = MetaDisposable()
     private let prefDisposable = MetaDisposable()
     private let newsTabDisposable = MetaDisposable()
-    private func showFastSettings(_ control:Control) {
+    func showFastSettings(_ control:Control, includesSettings: Bool = false) {
         
         
         let passcodeData = context.sharedContext.accountManager.transaction { transaction -> PostboxAccessChallengeData in
@@ -592,17 +716,25 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
         }
 
         settingsDisposable.set(combineLatest(passcodeData, applicationSettings, accounts |> deliverOnMainQueue, unread |> deliverOnMainQueue).start(next: { [weak self] passcode, notifications, accounts, unread in
-            self?._showFast(control: control, accounts: accounts, passcodeData: passcode, notifications: notifications, unread: unread)
+            self?._showFast(control: control, accounts: accounts, passcodeData: passcode, notifications: notifications, unread: unread, includesSettings: includesSettings)
         }))
         
        
     }
     
-    private func _showFast( control: Control, accounts: [AccountWithInfo], passcodeData: PostboxAccessChallengeData, notifications: InAppNotificationSettings, unread: [AccountRecordId: Int32]) {
+    private func _showFast( control: Control, accounts: [AccountWithInfo], passcodeData: PostboxAccessChallengeData, notifications: InAppNotificationSettings, unread: [AccountRecordId: Int32], includesSettings: Bool = false) {
         
 
         var items:[ContextMenuItem] = []
         let context = self.context
+
+        if includesSettings {
+            items.append(ContextMenuItem(strings().accountViewControllerTitle, handler: { [weak self] in
+                guard let self else { return }
+                self.context.bindings.rootNavigation().push(AccountViewController(self.context))
+            }, itemImage: MenuAnimation.menu_gear.value))
+            items.append(ContextSeparatorItem())
+        }
         
         func makeItem(_ account: AccountWithInfo) -> ContextMenuItem {
             let item = ContextAccountMenuItem(account: account, context: context, handler: {
@@ -937,5 +1069,6 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
         newsTabDisposable.dispose()
         settingsDisposable.dispose()
         connectingStatusDisposable.dispose()
+        compactMenuDisposable.dispose()
     }
 }

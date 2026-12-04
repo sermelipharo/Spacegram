@@ -701,6 +701,9 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
         }
         self.view.splitView.needsLayout = true
 
+        compactSearchObserver = NotificationCenter.default.addObserver(forName: .spacegramCompactSearch, object: nil, queue: .main) { [weak self] _ in
+            self?.toggleCompactSearch()
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(handleFullScreenWillChange(_:)), name: NSWindow.willEnterFullScreenNotification, object: window)
         NotificationCenter.default.addObserver(self, selector: #selector(handleFullScreenWillChange(_:)), name: NSWindow.willExitFullScreenNotification, object: window)
         NotificationCenter.default.addObserver(self, selector: #selector(handleFullScreenDidChange(_:)), name: NSWindow.didEnterFullScreenNotification, object: window)
@@ -1149,6 +1152,24 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
     
     private var folders: ChatListFolders?
     private let foldersReadyDisposable = MetaDisposable()
+    private var compactSearchObserver: NSObjectProtocol?
+    private var compactSearch: CompactSearchOverlay?
+
+    private func toggleCompactSearch() {
+        if let current = compactSearch {
+            current.close()
+            return
+        }
+        guard context.layout == .minimisize else {
+            return
+        }
+        let overlay = CompactSearchOverlay(context: context, frame: rightController.view.bounds)
+        overlay.onClose = { [weak self] in
+            self?.compactSearch = nil
+        }
+        rightController.view.addSubview(overlay)
+        compactSearch = overlay
+    }
     private var hasFoldersSidebar: Bool { folders.map { !$0.isEmpty && $0.sidebar } ?? false }
 
     private var foldersOnRight: Bool {
