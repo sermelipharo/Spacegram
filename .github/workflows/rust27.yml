@@ -1,5 +1,7 @@
 name: Rust27
 on:
+  push:
+    branches: [try-xcode27]
   workflow_dispatch:
     inputs:
       runner:
@@ -7,7 +9,7 @@ on:
         default: xcode-27
 jobs:
   wallet:
-    runs-on: ${{ inputs.runner }}
+    runs-on: ${{ inputs.runner || 'xcode-27' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
