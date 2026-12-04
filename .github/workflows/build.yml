@@ -156,7 +156,7 @@ jobs:
           xcodebuild \
             -workspace Telegram-Mac.xcworkspace \
             -scheme Telegram \
-            -configuration Release \
+            -configuration Debug \
             -skipPackagePluginValidation \
             -skipMacroValidation \
             -destination 'generic/platform=macOS' \
