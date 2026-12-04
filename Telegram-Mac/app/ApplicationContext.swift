@@ -1779,6 +1779,25 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
         }
     }
 
+    var isCompactLayout: Bool {
+        return view.splitView.state == .minimisize
+    }
+
+    var canChangeLayout: Bool {
+        return view.splitView.state != .single && view.splitView.state != .none
+    }
+
+    func setCompactLayout(_ compact: Bool) {
+        guard canChangeLayout else {
+            return
+        }
+        if compact {
+            view.splitView.needMinimisize()
+        } else {
+            view.splitView.needFullsize()
+        }
+    }
+
     func splitViewIsCanMinimisize() -> Bool {
         return self.leftController.isCanMinimisize();
     }

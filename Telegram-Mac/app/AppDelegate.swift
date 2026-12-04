@@ -276,6 +276,7 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSUserNotificationCenterD
     
     private(set) var appEncryption: AppEncryptionParameters!
     private var memoryPressureMonitor: MemoryPressureMonitor?
+    fileprivate var viewLayoutMenuTarget: AnyObject?
     private var rustEngineCrash: CrashedRun?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -325,6 +326,7 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSUserNotificationCenterD
 
     
     func applicationDidFinishLaunching(_ aNotification: Notification) {
+        installViewLayoutMenu()
         #if DEBUG || LOOM_BENCH
         LaunchTimeline.mark("app.didFinishLaunching")
         LaunchTimeline.observe(window: window)
@@ -2452,5 +2454,57 @@ extension ColdStartStrings {
         let primaryComponent = LocalizationComponent(languageCode: primary.code, localizedName: localizedName, localization: Localization(version: 0, entries: entries), customPluralizationCode: primary.customPluralizationCode)
         let secondaryComponent = secondary.map { LocalizationComponent(languageCode: $0.code, localizedName: localizedName, localization: Localization(version: 0, entries: []), customPluralizationCode: $0.customPluralizationCode) }
         return LocalizationSettings(primaryComponent: primaryComponent, secondaryComponent: secondaryComponent)
+    }
+}
+
+
+private final class ViewLayoutMenuTarget: NSObject, NSMenuItemValidation {
+    weak var delegate: AppDelegate?
+
+    @objc func chooseCompact(_ sender: NSMenuItem) {
+        delegate?.setCompactLayout(true)
+    }
+
+    @objc func chooseRegular(_ sender: NSMenuItem) {
+        delegate?.setCompactLayout(false)
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard let delegate, let state = delegate.layoutMenuState else {
+            return false
+        }
+        menuItem.state = (menuItem.action == #selector(chooseCompact(_:))) == state.compact ? .on : .off
+        return state.canChange
+    }
+}
+
+extension AppDelegate {
+    fileprivate var layoutMenuState: (compact: Bool, canChange: Bool)? {
+        guard let context = contextValue else {
+            return nil
+        }
+        return (context.isCompactLayout, context.canChangeLayout)
+    }
+
+    fileprivate func setCompactLayout(_ compact: Bool) {
+        contextValue?.setCompactLayout(compact)
+    }
+
+    fileprivate func installViewLayoutMenu() {
+        guard let viewMenu = NSApp.mainMenu?.items.first(where: { $0.identifier?.rawValue == "H8h-7b-M4v" || $0.title == "View" })?.submenu else {
+            return
+        }
+        let target = ViewLayoutMenuTarget()
+        target.delegate = self
+        viewLayoutMenuTarget = target
+        //TODOLANG
+        let compact = NSMenuItem(title: "Compact Layout", action: #selector(ViewLayoutMenuTarget.chooseCompact(_:)), keyEquivalent: "")
+        //TODOLANG
+        let regular = NSMenuItem(title: "Regular Layout", action: #selector(ViewLayoutMenuTarget.chooseRegular(_:)), keyEquivalent: "")
+        compact.target = target
+        regular.target = target
+        viewMenu.insertItem(regular, at: 0)
+        viewMenu.insertItem(compact, at: 0)
+        viewMenu.insertItem(.separator(), at: 2)
     }
 }
