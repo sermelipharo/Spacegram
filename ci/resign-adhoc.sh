@@ -11,5 +11,5 @@ for svc in "$APP"/Contents/XPCServices/*.xpc; do
     echo "no entitlements file for $name, left as is"
   fi
 done
-codesign --force --sign - --options runtime --timestamp=none --entitlements "$ROOT/ci/Telegram-adhoc.entitlements" "$APP"
+codesign --force --sign - --timestamp=none --preserve-metadata=entitlements,flags "$APP"
 codesign --verify --deep --strict "$APP" && echo "verify ok"
