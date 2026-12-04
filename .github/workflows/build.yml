@@ -179,6 +179,11 @@ jobs:
           du -sh build/DerivedData/* 2>/dev/null || true
           grep -q 'BUILD SUCCEEDED' xcodebuild.log
 
+      - name: Re-sign XPC services with their own entitlements
+        run: |
+          APP="$(find build/DerivedData/Build/Products -maxdepth 2 -name '*.app' | head -1)"
+          sh ci/resign-adhoc.sh "$APP" "$PWD"
+
       - name: Save compilation cache
         if: always() && steps.build-app.conclusion != 'skipped' && steps.restore-cas.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
