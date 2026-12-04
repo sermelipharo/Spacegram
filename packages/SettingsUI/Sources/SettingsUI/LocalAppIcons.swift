@@ -23,9 +23,4 @@ public enum LocalAppIcons {
         let name = selected
         return name == defaultName ? nil : path(name)
     }
-
-    public static func select(_ name: String) {
-        selected = name
-        Dock.setCustomAppIcon(path: selectedPath)
-    }
 }
