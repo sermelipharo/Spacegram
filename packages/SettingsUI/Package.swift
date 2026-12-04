@@ -66,6 +66,7 @@ let package = Package(
             ] + deps.map { .product(name: $0.0, package: $0.0, condition: nil) },
             path: "Sources/SettingsUI",
             exclude: ["Loom"],
+            resources: [.copy("Resources/AppIcons")],
             swiftSettings: benchSettings, plugins: [.plugin(name: "LoomScreensPlugin", package: "LoomTelegram")]),
         .target(
             name: "AccountResetSupport",
