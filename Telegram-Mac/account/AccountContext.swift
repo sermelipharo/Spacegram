@@ -11,6 +11,7 @@ import Reactions
 import FetchManager
 #if !SHARE
 import TelegramContext
+import AlertsUI
 import TelegramTheme
 import InlineStickers
 import ChatHistoryModel

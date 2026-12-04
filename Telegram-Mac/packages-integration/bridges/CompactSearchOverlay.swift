@@ -6,6 +6,7 @@ import SwiftSignalKit
 import ChatUI
 import ChatListUI
 import TelegramUtils
+import TelegramTheme
 
 extension Notification.Name {
     static let spacegramCompactSearch = Notification.Name("spacegramCompactSearch")
