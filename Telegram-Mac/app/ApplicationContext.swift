@@ -1256,7 +1256,7 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
         let previousSidebar = self.foldersSidebarShown
         let wasHiddenInCompact = foldersHiddenInCompact
         self.folders = folders
-        foldersHiddenInCompact = layout == .minimisize
+        foldersHiddenInCompact = layout == .minimisize && UserDefaults.standard.bool(forKey: "spacegramCompactHideFolders")
         let currentSidebar = hasFoldersSidebar
         foldersSidebarShown = currentSidebar
         let compactTransition = wasHiddenInCompact != foldersHiddenInCompact
@@ -1793,9 +1793,20 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
         return view.splitView.state != .single && view.splitView.state != .none
     }
 
-    func setCompactLayout(_ compact: Bool) {
+    var compactFoldersHidden: Bool {
+        return UserDefaults.standard.bool(forKey: "spacegramCompactHideFolders")
+    }
+
+    func setCompactLayout(_ compact: Bool, foldersHidden: Bool = false) {
         guard canChangeLayout else {
             return
+        }
+        if UserDefaults.standard.bool(forKey: "spacegramCompactHideFolders") != foldersHidden {
+            UserDefaults.standard.set(foldersHidden, forKey: "spacegramCompactHideFolders")
+            if let folders = folders {
+                updateFoldersSidebar(with: folders, layout: compact ? .minimisize : context.layout)
+            }
+            NotificationCenter.default.post(name: .spacegramCompactFoldersChanged, object: nil)
         }
         if compact {
             view.splitView.needMinimisize()
@@ -1884,4 +1895,8 @@ extension Window {
             }
         }
     }
+}
+
+extension Notification.Name {
+    static let spacegramCompactFoldersChanged = Notification.Name("spacegramCompactFoldersChanged")
 }

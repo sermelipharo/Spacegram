@@ -2462,32 +2462,44 @@ private final class ViewLayoutMenuTarget: NSObject, NSMenuItemValidation {
     weak var delegate: AppDelegate?
 
     @objc func chooseCompact(_ sender: NSMenuItem) {
-        delegate?.setCompactLayout(true)
+        delegate?.setCompactLayout(true, foldersHidden: false)
+    }
+
+    @objc func chooseCompactHidden(_ sender: NSMenuItem) {
+        delegate?.setCompactLayout(true, foldersHidden: true)
     }
 
     @objc func chooseRegular(_ sender: NSMenuItem) {
-        delegate?.setCompactLayout(false)
+        delegate?.setCompactLayout(false, foldersHidden: false)
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         guard let delegate, let state = delegate.layoutMenuState else {
             return false
         }
-        menuItem.state = (menuItem.action == #selector(chooseCompact(_:))) == state.compact ? .on : .off
+        let selected: Selector
+        if !state.compact {
+            selected = #selector(chooseRegular(_:))
+        } else if state.foldersHidden {
+            selected = #selector(chooseCompactHidden(_:))
+        } else {
+            selected = #selector(chooseCompact(_:))
+        }
+        menuItem.state = menuItem.action == selected ? .on : .off
         return state.canChange
     }
 }
 
 extension AppDelegate {
-    fileprivate var layoutMenuState: (compact: Bool, canChange: Bool)? {
+    fileprivate var layoutMenuState: (compact: Bool, foldersHidden: Bool, canChange: Bool)? {
         guard let context = contextValue else {
             return nil
         }
-        return (context.isCompactLayout, context.canChangeLayout)
+        return (context.isCompactLayout, context.compactFoldersHidden, context.canChangeLayout)
     }
 
-    fileprivate func setCompactLayout(_ compact: Bool) {
-        contextValue?.setCompactLayout(compact)
+    fileprivate func setCompactLayout(_ compact: Bool, foldersHidden: Bool) {
+        contextValue?.setCompactLayout(compact, foldersHidden: foldersHidden)
     }
 
     fileprivate func installViewLayoutMenu() {
@@ -2498,13 +2510,17 @@ extension AppDelegate {
         target.delegate = self
         viewLayoutMenuTarget = target
         //TODOLANG
-        let compact = NSMenuItem(title: "Compact Layout", action: #selector(ViewLayoutMenuTarget.chooseCompact(_:)), keyEquivalent: "")
+        let compact = NSMenuItem(title: "Compact Layout, Folders Column", action: #selector(ViewLayoutMenuTarget.chooseCompact(_:)), keyEquivalent: "")
         //TODOLANG
         let regular = NSMenuItem(title: "Regular Layout", action: #selector(ViewLayoutMenuTarget.chooseRegular(_:)), keyEquivalent: "")
+        //TODOLANG
+        let compactHidden = NSMenuItem(title: "Compact Layout, Folders Hidden", action: #selector(ViewLayoutMenuTarget.chooseCompactHidden(_:)), keyEquivalent: "")
         compact.target = target
+        compactHidden.target = target
         regular.target = target
         viewMenu.insertItem(regular, at: 0)
+        viewMenu.insertItem(compactHidden, at: 0)
         viewMenu.insertItem(compact, at: 0)
-        viewMenu.insertItem(.separator(), at: 2)
+        viewMenu.insertItem(.separator(), at: 3)
     }
 }

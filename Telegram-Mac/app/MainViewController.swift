@@ -398,14 +398,17 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
     }
 
     private func updateCompactInsets() {
-        tabController.updateContainerContentInsets(NSEdgeInsets(top: 0, left: 0, bottom: compactMenuVisible ? compactStripHeight : 0, right: 0), transition: .immediate)
+        let top: CGFloat = compactMenuVisible && UserDefaults.standard.bool(forKey: "spacegramCompactHideFolders") ? 40 : 0
+        tabController.updateContainerContentInsets(NSEdgeInsets(top: top, left: 0, bottom: compactMenuVisible ? compactStripHeight : 0, right: 0), transition: .immediate)
     }
 
     private func layoutCompactMenuButton() {
         compactMenuButton.set(image: theme.icons.tab_settings, for: .Normal)
         compactFoldersButton.set(image: MainViewController.burgerImage(color: theme.colors.grayIcon), for: .Normal)
         compactSearchButton.set(image: MainViewController.loupeImage(color: theme.colors.grayIcon), for: .Normal)
-        compactStrip.backgroundColor = .clear
+        compactStrip.backgroundColor = theme.colors.background.withAlphaComponent(0.92)
+        compactStrip.layer?.cornerRadius = 22
+        compactStrip.layer?.masksToBounds = true
         compactStrip.frame = NSMakeRect(0, bounds.height - compactStripHeight, bounds.width, compactStripHeight)
         let x = floor((bounds.width - compactMenuButton.frame.width) / 2)
         let y = bounds.height - compactMenuButton.frame.height - 10
@@ -471,6 +474,10 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
             NotificationCenter.default.post(name: .spacegramCompactSearch, object: nil)
         }, for: .Click)
         addSubview(compactSearchButton)
+        compactStrip.wantsLayer = true
+        NotificationCenter.default.addObserver(forName: Notification.Name("spacegramCompactFoldersChanged"), object: nil, queue: .main) { [weak self] _ in
+            self?.updateCompactInsets()
+        }
         compactMenuDisposable.set(combineLatest(queue: .mainQueue(), context.layoutValue, chatList.filterSignal).start(next: { [weak self] layout, filterData in
             guard let self else { return }
             self.compactFilterData = filterData
