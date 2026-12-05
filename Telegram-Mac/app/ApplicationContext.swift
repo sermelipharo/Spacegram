@@ -1170,7 +1170,9 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
         rightController.view.addSubview(overlay)
         compactSearch = overlay
     }
-    private var hasFoldersSidebar: Bool { folders.map { !$0.isEmpty && $0.sidebar } ?? false }
+    private var foldersHiddenInCompact = false
+    private var foldersSidebarShown: Bool?
+    private var hasFoldersSidebar: Bool { !foldersHiddenInCompact && (folders.map { !$0.isEmpty && $0.sidebar } ?? false) }
 
     private var foldersOnRight: Bool {
         guard let layout = view.splitLayout else { return false }
@@ -1251,9 +1253,13 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
     }
 
     private func updateFoldersSidebar(with folders: ChatListFolders, layout: SplitViewState) {
-        let previousSidebar = self.folders.map { !$0.isEmpty && $0.sidebar }
+        let previousSidebar = self.foldersSidebarShown
+        let wasHiddenInCompact = foldersHiddenInCompact
         self.folders = folders
+        foldersHiddenInCompact = layout == .minimisize
         let currentSidebar = hasFoldersSidebar
+        foldersSidebarShown = currentSidebar
+        let compactTransition = wasHiddenInCompact != foldersHiddenInCompact
         if currentSidebar != previousSidebar {
             let readySignal: Signal<Bool, NoError>
             if !currentSidebar {
@@ -1279,7 +1285,7 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
                     split.insertController(controller: sidebar, proportion: SplitProportion(min: width, max: width), at: 0)
                     self.configureFoldersSidebarPane()
                 }
-                if previousSidebar != nil, !self.window.isFullScreen, let screen = self.window.screen {
+                if previousSidebar != nil, !compactTransition, !self.window.isFullScreen, let screen = self.window.screen {
                     let delta = currentSidebar ? width : -width
                     var frame = self.window.frame
                     frame.size.width = min(frame.width + delta, screen.frame.width)
