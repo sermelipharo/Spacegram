@@ -997,6 +997,15 @@ public class PeerListContainerView : Control {
     
     public var layoutBottomOverlay: ((CGFloat, ContainedViewLayoutTransition) -> NSRect?)?
 
+    public var contentTopInset: CGFloat = 0 {
+        didSet {
+            guard contentTopInset != oldValue else {
+                return
+            }
+            updateScrollerInset(animated: false)
+        }
+    }
+
     public var contentBottomInset: CGFloat = 0 {
         didSet {
             guard contentBottomInset != oldValue else {
@@ -1806,7 +1815,7 @@ public class PeerListContainerView : Control {
     public func updateScrollerInset(animated: Bool) {
         var top: CGFloat = 0
         if listOverlay != nil {
-            top = navigationHeight
+            top = navigationHeight + contentTopInset
             onListInsets?(top, contentBottomInset, animated)
         }
         updateTableMask(spaceHeight: top)
@@ -3471,6 +3480,7 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
         guard isLoaded() else {
             return
         }
+        genericView.contentTopInset = insets.top
         genericView.contentBottomInset = insets.bottom
         searchSection?.updateContainerContentInsets(insets, transition: transition)
     }

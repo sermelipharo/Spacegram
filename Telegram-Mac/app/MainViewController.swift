@@ -393,8 +393,67 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
         AppMenu.show(menu: menu, event: event, for: control)
     }
 
+    private var compactShelves: [Control] = []
+    private let compactShelfHeight: CGFloat = 26
+
+    private var compactUsesShelves: Bool {
+        return compactHasFolders && UserDefaults.standard.bool(forKey: "spacegramCompactHideFolders")
+    }
+
+    private var compactShelfTabs: [ChatListFilter] {
+        guard compactUsesShelves, let tabs = compactFilterData?.tabs else {
+            return []
+        }
+        return tabs
+    }
+
     private var compactStripHeight: CGFloat {
+        if compactUsesShelves {
+            return 108 + compactShelfHeight * CGFloat(compactShelfTabs.count) + 8
+        }
         return compactHasFolders ? 152 : 108
+    }
+
+    private func rebuildCompactShelves() {
+        for shelf in compactShelves {
+            shelf.removeFromSuperview()
+        }
+        compactShelves = []
+        guard compactMenuVisible, let filterData = compactFilterData else {
+            return
+        }
+        let context = self.context
+        for tab in compactShelfTabs {
+            let title: String
+            switch tab {
+            case .allChats:
+                title = L.chatList.filterAllChats
+            case let .filter(_, folderTitle, _, _):
+                title = folderTitle.text
+            }
+            let selected = tab.id == filterData.filter.id
+            var text = title
+            if let badge = filterData.badges.count(for: tab), badge.count > 0 {
+                text += " \(badge.count)"
+            }
+            let shelf = Control(frame: NSMakeRect(0, 0, 60, compactShelfHeight))
+            let label = TextView()
+            label.userInteractionEnabled = false
+            label.isEventLess = true
+            let layout = TextViewLayout(.initialize(string: text, color: selected ? theme.colors.accent : theme.colors.grayText, font: selected ? .bold(10) : .medium(10)), maximumNumberOfLines: 1, truncationType: .end, alignment: .center)
+            layout.measure(width: 56)
+            label.update(layout)
+            label.setFrameSize(NSMakeSize(56, layout.layoutSize.height))
+            label.setFrameOrigin(NSMakePoint(2, floor((compactShelfHeight - layout.layoutSize.height) / 2)))
+            shelf.addSubview(label)
+            shelf.layer?.cornerRadius = 10
+            shelf.backgroundColor = selected ? theme.colors.accent.withAlphaComponent(0.12) : .clear
+            shelf.set(handler: { _ in
+                navigateToChatListFilter(tab.id, context: context)
+            }, for: .Click)
+            addSubview(shelf)
+            compactShelves.append(shelf)
+        }
     }
 
     private func updateCompactInsets() {
@@ -414,7 +473,14 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
         let y = bounds.height - compactMenuButton.frame.height - 10
         compactMenuButton.setFrameOrigin(NSMakePoint(x, y))
         compactFoldersButton.setFrameOrigin(NSMakePoint(x, y - compactFoldersButton.frame.height))
-        compactSearchButton.setFrameOrigin(NSMakePoint(x, y - compactFoldersButton.frame.height * (compactHasFolders ? 2 : 1)))
+        let shelves = compactUsesShelves
+        compactFoldersButton.isHidden = !(compactMenuVisible && compactHasFolders && !shelves)
+        compactSearchButton.setFrameOrigin(NSMakePoint(x, y - compactFoldersButton.frame.height * (compactHasFolders && !shelves ? 2 : 1)))
+        var shelfY = compactSearchButton.frame.minY - compactShelfHeight * CGFloat(compactShelves.count)
+        for shelf in compactShelves {
+            shelf.setFrameOrigin(NSMakePoint(floor((bounds.width - shelf.frame.width) / 2), shelfY))
+            shelfY += compactShelfHeight
+        }
     }
 
     private static func loupeImage(color: NSColor) -> CGImage {
@@ -476,6 +542,8 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
         addSubview(compactSearchButton)
         compactStrip.wantsLayer = true
         NotificationCenter.default.addObserver(forName: Notification.Name("spacegramCompactFoldersChanged"), object: nil, queue: .main) { [weak self] _ in
+            self?.rebuildCompactShelves()
+            self?.layoutCompactMenuButton()
             self?.updateCompactInsets()
         }
         compactMenuDisposable.set(combineLatest(queue: .mainQueue(), context.layoutValue, chatList.filterSignal).start(next: { [weak self] layout, filterData in
@@ -487,6 +555,7 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
             self.compactFoldersButton.isHidden = !(self.compactMenuVisible && self.compactHasFolders)
             self.compactStrip.isHidden = !self.compactMenuVisible
             self.compactSearchButton.isHidden = !self.compactMenuVisible
+            self.rebuildCompactShelves()
             self.layoutCompactMenuButton()
             self.updateCompactInsets()
         }))
