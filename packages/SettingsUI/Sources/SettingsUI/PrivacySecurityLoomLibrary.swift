@@ -320,12 +320,15 @@ private final class PrivacySecurityStore {
         #else
         let appStore = false
         #endif
-        return .record([
+        var fields: [String: Value] = [:]
+        fields.merge([
             "loaded": .bool(loaded),
             "twoStepSet": twoStepSet,
             "appStore": .bool(appStore),
             "passkeyOptions": passkeyOptions,
-            "passkeyCount": passkeys.map { .int($0.count) } ?? .null,
+            "passkeyCount": passkeys.map { Value.int($0.count) } ?? Value.null,
+        ], uniquingKeysWith: { $1 })
+        fields.merge([
             "passcode": .bool(hasPasscode),
             "blocked": blocked.map(Value.int) ?? .null,
             "globalTimeout": timeouts.global.map { .int(Int($0)) } ?? .null,
@@ -334,6 +337,8 @@ private final class PrivacySecurityStore {
             "phonePrefix": (context.myPeer as? TelegramUser)?.phone?.first.map { .string(String($0)) } ?? .null,
             "languageCode": .string(appAppearance.languageCode),
             "debug": .bool(context.debug),
+        ], uniquingKeysWith: { $1 })
+        fields.merge([
             "privacy": privacy.map(privacyRecord) ?? .null,
             "canAdjustSensitiveContent": content.map { .bool($0.canAdjustSensitiveContent) } ?? .null,
             "sensitiveContentEnabled": content.map { .bool($0.sensitiveContentEnabled) } ?? .null,
@@ -341,7 +346,8 @@ private final class PrivacySecurityStore {
             "suggestions": .bool(recentPeersEnabled),
             "webSessions": .bool(webSessions),
             "secretPreview": secretPreview.map(Value.bool) ?? .null,
-        ])
+        ], uniquingKeysWith: { $1 })
+        return .record(fields)
     }
 
     private static func privacyRecord(_ privacy: AccountPrivacySettings) -> Value {
