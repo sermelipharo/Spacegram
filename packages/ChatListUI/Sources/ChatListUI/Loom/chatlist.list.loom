@@ -289,12 +289,12 @@ component ChatBadges(chat, active) {
     }
 }
 
-component ChatRingAvatar(chat, lottie = "") {
+component ChatRingAvatar(chat, lottie = "", size = 50) {
     ZStack(alignment: .topLeading) {
-        Media(chat.ring + (storyLoading == chat.id ? ":loading" : "")).frame(width: 50, height: 50)
-        if lottie != "" { Media(lottie).value(chat.animate ? 1 : 0).frame(width: 44, height: 44).margin(leading: 3, top: 3).disabled(true).accessibility(role: "none") }
-        else { Image(chat.avatar).frame(width: 44, height: 44).margin(leading: 3, top: 3) }
-    }.frame(width: 50, height: 50).id("avatar-" + chat.id)
+        Media(chat.ring + (storyLoading == chat.id ? ":loading" : "")).frame(width: size, height: size)
+        if lottie != "" { Media(lottie).value(chat.animate ? 1 : 0).frame(width: size - 6, height: size - 6).margin(leading: 3, top: 3).disabled(true).accessibility(role: "none") }
+        else { Image(chat.avatar).frame(width: size - 6, height: size - 6).margin(leading: 3, top: 3) }
+    }.frame(width: size, height: size).id("avatar-" + chat.id)
 }
 
 component ChatAvatarRing(chat, lottie = "") {
@@ -331,26 +331,26 @@ component ChatCompact(chat, active, lit, selectedRow = false, lottie = "") {
     HStack(spacing: 0) {
         if !chat.hidden { Spacer() }
         ZStack(alignment: .topLeading) {
-            if active || lit || menuHighlighted(chat) { HStack(spacing: 0) { Spacer() }.frame(width: 64, height: 64).background(rowPlateFill(active, lit)).cornerRadius(14, curve: "continuous").transition("none") }
-            if chat.stack { Media("chatlist-stack").frame(width: 50, height: 50).margin(leading: 7, top: 7).disabled(true) }
-            if chat.topicIcon != "" { TopicIcon(chat: chat, active: active, size: 30).margin(leading: 17, top: 17) }
-            else if chat.ring != "" { ChatRingAvatar(chat: chat, lottie: lottie).margin(leading: 7, top: 7) }
-            else if lottie != "" { Media(lottie).value(chat.animate ? 1 : 0).frame(width: 50, height: 50).margin(leading: 7, top: 7).disabled(true).accessibility(role: "none") }
-            else { Image(chat.avatar).frame(width: 50, height: 50).margin(leading: 7, top: 7) }
-            ChatAvatarMarks(chat: chat, active: active, selectedRow: selectedRow, x: 7, y: 7)
+            if active || lit || menuHighlighted(chat) { HStack(spacing: 0) { Spacer() }.frame(width: 56, height: 56).background(rowPlateFill(active, lit)).cornerRadius(14, curve: "continuous").transition("none") }
+            if chat.stack { Media("chatlist-stack").frame(width: 38, height: 38).margin(leading: 9, top: 9).disabled(true) }
+            if chat.topicIcon != "" { TopicIcon(chat: chat, active: active, size: 24).margin(leading: 16, top: 16) }
+            else if chat.ring != "" { ChatRingAvatar(chat: chat, lottie: lottie, size: 38).margin(leading: 9, top: 9) }
+            else if lottie != "" { Media(lottie).value(chat.animate ? 1 : 0).frame(width: 38, height: 38).margin(leading: 9, top: 9).disabled(true).accessibility(role: "none") }
+            else { Image(chat.avatar).frame(width: 38, height: 38).margin(leading: 9, top: 9) }
+            ChatAvatarMarks(chat: chat, active: active, selectedRow: selectedRow, x: -3, y: -3)
             if chat.badge != "" {
                 ZStack(alignment: .bottomTrailing) {
-                    CompactBadge(text: chat.badge, fill: active ? "chatBadgeSelected" : (chat.badgeMuted ? "chatBadgeMuted" : "chatBadge"), ink: active ? "chatBadgeSelectedText" : "card").margin(trailing: 7, bottom: 7)
-                }.frame(width: 64, height: 64).zIndex(1)
+                    CompactBadge(text: chat.badge, fill: active ? "chatBadgeSelected" : (chat.badgeMuted ? "chatBadgeMuted" : "chatBadge"), ink: active ? "chatBadgeSelectedText" : "card").margin(trailing: 2, bottom: 3)
+                }.frame(width: 56, height: 56).zIndex(1)
             } else if chat.online {
-                Image(active ? "icon.chatListOnlineActive" : "icon.chatListOnline").margin(leading: 42, top: 45)
+                Image(active ? "icon.chatListOnlineActive" : "icon.chatListOnline").margin(leading: 35, top: 36)
             }
             if !chat.hidden && focusPulse.id == chat.id {
-                ChatFocusPulse(height: 50, width: 50, radius: 25).margin(leading: 7, top: 7)
+                ChatFocusPulse(height: 38, width: 38, radius: 19).margin(leading: 9, top: 9)
             }
-        }.frame(width: 64, height: 64)
+        }.frame(width: 56, height: 56)
         Spacer()
-    }.pixelCenter("floor").margin(leading: chat.hidden ? 3 : 0, top: 3).fillWidth()
+    }.pixelCenter("floor").margin(leading: chat.hidden ? 3 : 0, top: 0).fillWidth()
 }
 
 component ChatAvatarMarks(chat, active, selectedRow = false, x = 10, y = 10) {

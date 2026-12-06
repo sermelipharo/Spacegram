@@ -997,6 +997,54 @@ public class PeerListContainerView : Control {
     
     public var layoutBottomOverlay: ((CGFloat, ContainedViewLayoutTransition) -> NSRect?)?
 
+    let folderTopShelf = ChatListFolderShelves(frame: .zero)
+    let folderBottomDock = ChatListFolderShelves(frame: .zero)
+    private var folderTopHeight: CGFloat = 0
+    private var folderBottomHeight: CGFloat = 0
+    private var folderShelvesSignature = ""
+
+    func updateFolderShelves(_ state: PeerListState) {
+        let enabled = state.splitState == .minimisize && state.mode == .plain && state.searchState == .None && state.filterData.tabs.count > 1 && UserDefaults.standard.bool(forKey: "spacegramCompactHideFolders")
+        guard enabled, let arguments = self.arguments else {
+            if folderTopHeight != 0 || folderBottomHeight != 0 || !folderShelvesSignature.isEmpty {
+                folderShelvesSignature = ""
+                folderTopShelf.set(entries: [], width: 66, invoke: { _ in })
+                folderBottomDock.set(entries: [], width: 66, invoke: { _ in })
+                folderTopShelf.isHidden = true
+                folderBottomDock.isHidden = true
+                folderTopHeight = 0
+                folderBottomHeight = 0
+                updateScrollerInset(animated: false)
+                updateBottomControls(size: frame.size, transition: .immediate)
+            }
+            return
+        }
+        let tabs = state.filterData.tabs
+        let selectedId = state.filterData.filter.id
+        let selectedIndex = tabs.firstIndex(where: { $0.id == selectedId }) ?? 0
+        let entries = tabs.enumerated().map { index, tab -> ChatListFolderShelfEntry in
+            let badge = state.filterData.badges.count(for: tab)
+            return ChatListFolderShelfEntry(folder: tab, selected: index == selectedIndex, unreadCount: badge?.count ?? 0, hasUnmutedUnread: badge?.hasUnmutedUnread ?? false)
+        }
+        let signature = entries.map { "\($0.folder.id):\($0.selected):\($0.unreadCount):\($0.hasUnmutedUnread)" }.joined(separator: ",")
+        if signature == folderShelvesSignature {
+            return
+        }
+        folderShelvesSignature = signature
+        let invoke: (ChatListFilter) -> Void = { filter in
+            arguments.setupFilter(filter)
+        }
+        folderTopShelf.set(entries: Array(entries.prefix(selectedIndex + 1)), width: 66, invoke: invoke)
+        folderBottomDock.set(entries: Array(entries.suffix(from: selectedIndex + 1)), width: 66, invoke: invoke)
+        folderTopHeight = folderTopShelf.contentHeight
+        folderBottomHeight = folderBottomDock.contentHeight
+        folderTopShelf.isHidden = folderTopHeight == 0
+        folderBottomDock.isHidden = folderBottomHeight == 0
+        updateScrollerInset(animated: false)
+        updateBottomControls(size: frame.size, transition: .immediate)
+        updateLayout(frame.size, transition: .immediate)
+    }
+
     public var contentTopInset: CGFloat = 0 {
         didSet {
             guard contentTopInset != oldValue else {
@@ -1128,6 +1176,8 @@ public class PeerListContainerView : Control {
         addSubview(containerView)
         addSubview(borderView)
         addSubview(forumSeparatorView)
+        addSubview(folderTopShelf)
+        addSubview(folderBottomDock)
         forumSeparatorView.isHidden = true
 
 
@@ -1197,6 +1247,7 @@ public class PeerListContainerView : Control {
         }
 
         self.mode = state.mode
+        updateFolderShelves(state)
         let displaysFullForumHeader = state.splitState != .minimisize && state.mode.isFullForum
 
         let hideHeader = state.splitState == .minimisize && state.filterData.sidebar
@@ -1598,7 +1649,7 @@ public class PeerListContainerView : Control {
         
         var inset: CGFloat = 0
         
-        let containerSize = NSMakeSize(state.splitState == .minimisize ? 90 : size.width, offset)
+        let containerSize = NSMakeSize(state.splitState == .minimisize ? 66 : size.width, offset)
                 
         transition.updateFrame(view: self.containerView, frame: NSMakeRect(0, inset, containerSize.width, offset))
         
@@ -1648,6 +1699,8 @@ public class PeerListContainerView : Control {
         
 
 
+        folderTopShelf.frame = NSMakeRect(0, navigationHeight + contentTopInset, size.width, folderTopHeight)
+        folderBottomDock.frame = NSMakeRect(0, size.height - contentBottomInset - folderBottomHeight, size.width, folderBottomHeight + contentBottomInset)
         updateBottomControls(size: size, transition: transition)
         updateTableMask(spaceHeight: navigationHeight)
         
@@ -1823,8 +1876,8 @@ public class PeerListContainerView : Control {
     public func updateScrollerInset(animated: Bool) {
         var top: CGFloat = 0
         if listOverlay != nil {
-            top = navigationHeight + contentTopInset
-            onListInsets?(top, contentBottomInset, animated)
+            top = navigationHeight + contentTopInset + folderTopHeight
+            onListInsets?(top, contentBottomInset + folderBottomHeight, animated)
         }
         updateTableMask(spaceHeight: top)
     }
@@ -1843,7 +1896,7 @@ public class PeerListContainerView : Control {
     }
     
     public func updateBottomControls(size: NSSize, transition: ContainedViewLayoutTransition) {
-        var bottomControlsY = size.height - contentBottomInset
+        var bottomControlsY = size.height - contentBottomInset - folderBottomHeight
         let downloadsView = downloads?.view
         for view in [downloadsView, removalUndo?.view].compactMap({ $0 }) {
             let edge: CGFloat = 12

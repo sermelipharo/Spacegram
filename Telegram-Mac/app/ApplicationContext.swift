@@ -1289,6 +1289,7 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
                 let width = self.foldersSidebarWidth(for: state)
                 self.updateSplitChrome(for: state)
                 let split = self.view.splitView
+                defer { self.applyCompactColumnWidth() }
                 if let sidebar = self.foldersSidebarController, !split.contains(controller: sidebar) {
                     split.insertController(controller: sidebar, proportion: SplitProportion(min: width, max: width), at: 0)
                     self.configureFoldersSidebarPane()
@@ -1558,7 +1559,7 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
             if rightController.empty !== currentEmptyController {
                 rightController.empty = currentEmptyController
             }
-            let width = state == .dual ? FastSettings.leftColumnWidth : 90
+            let width = state == .dual ? FastSettings.leftColumnWidth : (foldersSidebarController != nil ? 90 : 66)
             if split.contains(controller: leftController) {
                 split.updateStartSize(size: NSSize(width: width, height: width), controller: leftController)
             } else {
@@ -1801,6 +1802,15 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
         return view.splitView.state != .single && view.splitView.state != .none
     }
 
+    private func applyCompactColumnWidth() {
+        let split = view.splitView
+        guard split.layoutState == .minimisize, split.contains(controller: leftController) else {
+            return
+        }
+        let width: CGFloat = foldersSidebarController != nil ? 90 : 66
+        split.updateStartSize(size: NSSize(width: width, height: width), controller: leftController)
+    }
+
     var compactFoldersHidden: Bool {
         return UserDefaults.standard.bool(forKey: "spacegramCompactHideFolders")
     }
@@ -1814,6 +1824,7 @@ final class AuthorizedApplicationContext: NSObject, LoomSplitViewDelegate {
             if let folders = folders {
                 updateFoldersSidebar(with: folders, layout: compact ? .minimisize : context.layout)
             }
+            applyCompactColumnWidth()
             NotificationCenter.default.post(name: .spacegramCompactFoldersChanged, object: nil)
         }
         if compact {
