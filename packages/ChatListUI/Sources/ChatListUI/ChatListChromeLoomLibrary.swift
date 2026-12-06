@@ -298,6 +298,17 @@ enum ChatListChromeLoomLibrary {
                 "disableForum": .bool(forumButtons),
                 "label": .string(hideContent || layout == .minimisize ? "" : parseMarkdownIntoAttributedString(text, attributes: MarkdownAttributes(body: MarkdownAttributeSet(font: .normal(.title), textColor: .black), bold: MarkdownAttributeSet(font: .medium(.title), textColor: .black), link: MarkdownAttributeSet(font: .normal(.title), textColor: .black), linkAttribute: { _ in nil })).string),
             ]
+        case let .folder(_, _, selected, unreadCount, hasUnmutedUnread):
+            let row = item as? ChatListFolderRowItem
+            return [
+                "kind": .string("folderShelf"),
+                "title": .string(row?.title ?? ""),
+                "count": .string(unreadCount > 0 ? unreadCount.prettyNumber : ""),
+                "selected": .bool(selected),
+                "countFill": .string(ChatListLoomRows.hex(selected || hasUnmutedUnread ? theme.colors.accent : theme.colors.grayIcon)),
+                "titleColor": .string(ChatListLoomRows.hex(selected ? theme.colors.accent : theme.colors.text)),
+                "label": .string(row?.title ?? ""),
+            ]
         case let .grace(canClose):
             let title = L.chatList.gracePeriodTitle
             let row = item as? ChatListGraceRowItem
@@ -411,6 +422,7 @@ enum ChatListChromeLoomLibrary {
             case let row as ChatListAddBirthdayItem: row.pickDate(morphSource: birthdaySource)
             case let row as ChatListAuctionInfoItem: row.invoke()
             case let row as ChatListFolderUpdatedRowItem: row.action()
+            case let row as ChatListFolderRowItem: row.invoke()
             case let row as ChatListSystemDeprecatedItem:
                 if let window = window() { row.confirm(window: window) }
             default: break

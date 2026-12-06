@@ -49,6 +49,7 @@ enum ChatListLoomRows {
         case .custom: return "custom"
         case .auction: return "auction"
         case let .htmlDemo(id): return "html.\(id)"
+        case let .folder(id): return "folder.\(id)"
         case .aiAssistant: return "aiAssistant"
         case let .aiChat(id): return "aiChat.\(id)"
         }
@@ -92,7 +93,7 @@ enum ChatListLoomRows {
             return .space
         case .aiAssistant, .aiChat, .htmlDemo:
             return .synthetic
-        case .empty, .loading, .grace, .custom, .birthdays, .suspicious, .systemDeprecated, .sharedFolderUpdated, .auction:
+        case .folder, .empty, .loading, .grace, .custom, .birthdays, .suspicious, .systemDeprecated, .sharedFolderUpdated, .auction:
             return .state
         }
     }

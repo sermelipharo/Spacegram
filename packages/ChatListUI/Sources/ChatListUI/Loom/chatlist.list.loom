@@ -503,8 +503,22 @@ component AnyRow(row, selected, highlighted, next = "") {
     else if row.kind == "notice" { ChatListNotice(row: row) }
     else if row.kind == "session" { ChatListSession(row: row) }
     else if row.kind == "archive" { ArchiveRow(row: row, highlighted: row.id == highlighted, edge: lit(next, selected, highlighted)) }
+    else if row.kind == "folderShelf" { FolderShelf(row: row) }
     else if row.kind == "space" { HStack(spacing: 0) { Spacer() }.frame(height: spaceHeight).fillWidth().id(row.id).accessibility(role: "none") }
     else if row.kind == "pending" { HStack(spacing: 0) { Spacer() }.frame(height: row.height).fillWidth().id(row.id).accessibility(role: "none") }
+}
+
+component FolderShelf(row) {
+    ZStack(alignment: .topLeading) {
+        HStack(spacing: 0, alignment: .center) {
+            if row.selected { Text(row.title).font(size: 10, weight: .bold).color(row.titleColor).lineLimit(1) }
+            else { Text(row.title).font(size: 10, weight: .medium).color(row.titleColor).lineLimit(1) }
+        }.justify(.center).padding(h: 3).pixelCenter("floor").frame(height: 28).fillWidth().margin(top: 2)
+        if row.count != "" {
+            HStack(spacing: 0) { Text(row.count).font(size: 8, weight: .medium).color("card").lineLimit(1).padding(h: 4) }
+                .justify(.center).frame(minWidth: 12, height: 12).background(row.countFill).cornerRadius(6).margin(leading: viewportWidth - 30, top: 0)
+        }
+    }.frame(height: row.height).fillWidth().pressOpacity(1).tapOnPress().onTap { emit("bannerOpen", row.id) }.id(row.id).accessibility(row.label, role: "button")
 }
 
 component ChatListStateContent(row, sticker, size, link = false, caption = nil) {

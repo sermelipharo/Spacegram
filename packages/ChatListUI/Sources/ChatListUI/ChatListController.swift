@@ -29,6 +29,7 @@ import TelegramMediaUtils
 private final class Arguments {
     let context: any AccountContextProtocol
     let openFilterSettings: (ChatListFilter)->Void
+    let setupFilter: (ChatListFilter)->Void
     let createTopic: ()->Void
     let switchOffForum: ()->Void
     let getHideProgress:()->CGFloat?
@@ -38,9 +39,10 @@ private final class Arguments {
     let openStory:(StoryInitialIndex?, Bool, Bool)->Void
     let acceptSession:(NewSessionReview)->Void
     let revokeSession:(NewSessionReview)->Void
-    init(context: any AccountContextProtocol, openFilterSettings: @escaping(ChatListFilter)->Void, createTopic: @escaping()->Void, switchOffForum: @escaping()->Void, getHideProgress:@escaping()->CGFloat?,  hideDeprecatedSystem:@escaping()->Void, applySharedFolderUpdates:@escaping(ChatFolderUpdates)->Void, hideSharedFolderUpdates: @escaping()->Void, openStory:@escaping(StoryInitialIndex?, Bool, Bool)->Void, acceptSession:@escaping(NewSessionReview)->Void, revokeSession:@escaping(NewSessionReview)->Void) {
+    init(context: any AccountContextProtocol, openFilterSettings: @escaping(ChatListFilter)->Void, setupFilter: @escaping(ChatListFilter)->Void, createTopic: @escaping()->Void, switchOffForum: @escaping()->Void, getHideProgress:@escaping()->CGFloat?,  hideDeprecatedSystem:@escaping()->Void, applySharedFolderUpdates:@escaping(ChatFolderUpdates)->Void, hideSharedFolderUpdates: @escaping()->Void, openStory:@escaping(StoryInitialIndex?, Bool, Bool)->Void, acceptSession:@escaping(NewSessionReview)->Void, revokeSession:@escaping(NewSessionReview)->Void) {
         self.context = context
         self.openFilterSettings = openFilterSettings
+        self.setupFilter = setupFilter
         self.createTopic = createTopic
         self.switchOffForum = switchOffForum
         self.getHideProgress = getHideProgress
@@ -70,6 +72,7 @@ public enum UIChatListEntryId : Hashable {
     case htmlDemo(String)
     case aiAssistant
     case aiChat(Int32)
+    case folder(Int32)
 }
 
 
@@ -368,6 +371,7 @@ public enum UIChatListEntry : Identifiable, Comparable {
     case htmlDemo(Int, String)
     case aiAssistant(ChatListAIAssistantItem)
     case aiChat(ChatListAIChatItem, appearMode: PeerListState.AppearMode, hideContent: Bool)
+    case folder(ChatListFilter, order: Int, selected: Bool, unreadCount: Int, hasUnmutedUnread: Bool)
     public static func == (lhs: UIChatListEntry, rhs: UIChatListEntry) -> Bool {
         switch lhs {
         case let .chat(entry, activity, additionItem, filter, generalStatus, selectedForum, appearMode, hideContent, folders, communityCategories, canPreviewChat, assistantReply):
@@ -460,6 +464,12 @@ public enum UIChatListEntry : Identifiable, Comparable {
             } else {
                 return false
             }
+        case let .folder(filter, order, selected, unreadCount, hasUnmutedUnread):
+            if case .folder(filter, order, selected, unreadCount, hasUnmutedUnread) = rhs {
+                return true
+            } else {
+                return false
+            }
         }
     }
 
@@ -522,6 +532,12 @@ public enum UIChatListEntry : Identifiable, Comparable {
             return ChatListIndex(pinningIndex: 0, messageIndex: MessageIndex.absoluteUpperBound().globalPredecessor())
         case let .aiChat(item, _, _):
             return UIChatListEntry.aiChatIndex(item)
+        case let .folder(_, order, _, _, _):
+            var messageIndex = MessageIndex.absoluteUpperBound().globalPredecessor().globalPredecessor().globalPredecessor()
+            for _ in 0 ..< order {
+                messageIndex = messageIndex.globalPredecessor()
+            }
+            return ChatListIndex(pinningIndex: 0, messageIndex: messageIndex)
         case let .htmlDemo(index, _):
             var messageIndex = MessageIndex.absoluteUpperBound().globalPredecessor().globalPredecessor().globalPredecessor()
             for _ in 0 ..< index {
@@ -567,6 +583,8 @@ public enum UIChatListEntry : Identifiable, Comparable {
             return .space
         case let .htmlDemo(_, id):
             return .htmlDemo(id)
+        case let .folder(filter, _, _, _, _):
+            return .folder(ChatListUIHooks.shared.chatListFilterId(filter))
         case .aiAssistant:
             return .aiAssistant
         case let .aiChat(item, _, _):
@@ -648,6 +666,10 @@ fileprivate func makeChatListEntryItem(_ entry: AppearanceWrapperEntry<UIChatLis
         return AIChatListRowItem(initialSize, context: arguments.context, stableId: entry.stableId, item: item, appearMode: appearMode, hideContent: hideContent)
     case let .htmlDemo(_, id):
         return HTMLDemoChatListRowItem(initialSize, context: arguments.context, stableId: entry.stableId, chat: HTMLDemoCatalog.chat(id)!)
+    case let .folder(filter, _, selected, unreadCount, hasUnmutedUnread):
+        return ChatListFolderRowItem(initialSize, stableId: entry.stableId, folder: filter, selected: selected, unreadCount: unreadCount, hasUnmutedUnread: hasUnmutedUnread, invoke: {
+            arguments.setupFilter(filter)
+        })
     }
 }
 
@@ -908,6 +930,8 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
             } else if let controller = AppActions.perform(.chatListMakeFiltersListController, context, ()) {
                 context.bindings.rootNavigation().push(controller)
             }
+        }, setupFilter: { [weak self] filter in
+            self?.selectFilter(filter)
         }, createTopic: {
             switch mode {
             case let .forum(peerId, _, _):
@@ -1369,6 +1393,16 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
                 animated = false
             }
             
+            if state.splitState == .minimisize, state.mode == .plain, state.forumPeer == nil, filterData.tabs.count > 1, UserDefaults.standard.bool(forKey: "spacegramCompactHideFolders") {
+                let tabs = filterData.tabs
+                let selectedId = ChatListUIHooks.shared.chatListFilterId(filterData.filter)
+                let selectedIndex = tabs.firstIndex(where: { ChatListUIHooks.shared.chatListFilterId($0) == selectedId }) ?? 0
+                for (order, tab) in tabs.prefix(selectedIndex + 1).enumerated() {
+                    let badge = filterData.badges.count(for: tab)
+                    mapped.append(.folder(tab, order: order, selected: order == selectedIndex, unreadCount: badge?.count ?? 0, hasUnmutedUnread: badge?.hasUnmutedUnread ?? false))
+                }
+            }
+
             mapped.append(.space)
 
             let entries = mapped.sorted().map { entry -> AppearanceWrapperEntry<UIChatListEntry> in

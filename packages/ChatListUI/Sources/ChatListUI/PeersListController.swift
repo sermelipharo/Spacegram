@@ -1020,13 +1020,13 @@ public class PeerListContainerView : Control {
             return
         }
         let tabs = state.filterData.tabs
-        let selectedId = state.filterData.filter.id
-        let selectedIndex = tabs.firstIndex(where: { $0.id == selectedId }) ?? 0
+        let selectedId = ChatListUIHooks.shared.chatListFilterId(state.filterData.filter)
+        let selectedIndex = tabs.firstIndex(where: { ChatListUIHooks.shared.chatListFilterId($0) == selectedId }) ?? 0
         let entries = tabs.enumerated().map { index, tab -> ChatListFolderShelfEntry in
             let badge = state.filterData.badges.count(for: tab)
             return ChatListFolderShelfEntry(folder: tab, selected: index == selectedIndex, unreadCount: badge?.count ?? 0, hasUnmutedUnread: badge?.hasUnmutedUnread ?? false)
         }
-        let signature = entries.map { "\($0.folder.id):\($0.selected):\($0.unreadCount):\($0.hasUnmutedUnread)" }.joined(separator: ",")
+        let signature = entries.map { "\(ChatListUIHooks.shared.chatListFilterId($0.folder)):\($0.selected):\($0.unreadCount):\($0.hasUnmutedUnread)" }.joined(separator: ",")
         if signature == folderShelvesSignature {
             return
         }
@@ -1034,7 +1034,7 @@ public class PeerListContainerView : Control {
         let invoke: (ChatListFilter) -> Void = { filter in
             arguments.setupFilter(filter)
         }
-        folderTopShelf.set(entries: Array(entries.prefix(selectedIndex + 1)), width: 66, invoke: invoke)
+        folderTopShelf.set(entries: [], width: 66, invoke: invoke)
         folderBottomDock.set(entries: Array(entries.suffix(from: selectedIndex + 1)), width: 66, invoke: invoke)
         folderTopHeight = folderTopShelf.contentHeight
         folderBottomHeight = folderBottomDock.contentHeight
@@ -3499,7 +3499,7 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
                 }
                 navigation.push(ChatAdditionController(context: context, chatLocation: .peer(context.peerId), mode: .customChatContents(contents: contents)), !instantSelection, clearStack: true)
             }
-        case .systemDeprecated, .sharedFolderUpdated, .empty, .loading, .space, .suspicious, .custom, .auction, .birthdays, .grace:
+        case .systemDeprecated, .sharedFolderUpdated, .empty, .loading, .space, .suspicious, .custom, .auction, .birthdays, .grace, .folder:
             break
         }
         if close {
