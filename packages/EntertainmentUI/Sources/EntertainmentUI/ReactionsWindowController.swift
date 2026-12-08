@@ -28,6 +28,7 @@ public final class ReactionsWindowController : NSObject {
     
     private var keyDisposable: Disposable?
     private var panelKeyDisposable: Disposable?
+    private var panelClickMonitor: Any?
 
     private func makeView(_ content: NSView, _ initialView: NSView, _ initialRect: NSRect, animated: Bool, theme: TelegramPresentationTheme, moveTop: Bool) -> (Window, ReactionsPopup) {
         
@@ -213,6 +214,14 @@ public final class ReactionsWindowController : NSObject {
             skippedFirst = true
         })
         
+        self.panelClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown], handler: { [weak panel] event in
+            if let panel = panel, event.window === panel, panel._canBecomeKey == false {
+                panel._canBecomeKey = true
+                panel.makeKey()
+            }
+            return event
+        })
+        
         self.panelKeyDisposable = panel.keyWindowUpdater.start(next: { [weak self] value in
             if self?.panel?.canBecomeKey == true, !value {
                 DispatchQueue.main.async {
@@ -268,6 +277,9 @@ public final class ReactionsWindowController : NSObject {
     }
     
     deinit {
+        if let monitor = panelClickMonitor {
+            NSEvent.removeMonitor(monitor)
+        }
         panelKeyDisposable?.dispose()
         keyDisposable?.dispose()
     }
@@ -276,6 +288,10 @@ public final class ReactionsWindowController : NSObject {
         
         self.onClose?()
         Analytics.shared.screens.hideStandalone(owner: self)
+        if let monitor = panelClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            panelClickMonitor = nil
+        }
         
         self.overlay.removeFromSuperview()
         self.context.window.removeAllHandlers(for: self)
