@@ -1943,9 +1943,13 @@ final class ChatReactionsView : ChatLayerSceneView {
             }
             for selected in new {
                 let reaction = selected.value.value
-                guard self.reactions.contains(where: { $0.value.value == reaction && $0.value.isSelected }),
+                let hasSelected = self.reactions.contains(where: { $0.value.value == reaction && $0.value.isSelected })
+                let hasView = self.getView(reaction) != nil
+                let interactiveValue = hasSelected && hasView ? layout.context.reactions.takeInteractive(layout.message.id, reaction: reaction) : nil
+                NSLog("SGREACT landing: message=%@ selected=%d view=%d interactive=%d", "\(layout.message.id)", hasSelected ? 1 : 0, hasView ? 1 : 0, interactiveValue == nil ? 0 : 1)
+                guard hasSelected,
                       let view = self.getView(reaction),
-                      let interactive = layout.context.reactions.takeInteractive(layout.message.id, reaction: reaction) else {
+                      let interactive = interactiveValue else {
                     continue
                 }
                 if let fromRect = interactive.rect {

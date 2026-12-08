@@ -107,6 +107,10 @@ extension ChatHistoryRowActions {
     }
 }
 
+func reactionTrace(_ text: String) {
+    NSLog("SGREACT %@", text)
+}
+
 extension ChatHistoryRowActions {
     static func openReplyMessage(_ message: Message, interaction chatInteraction: ChatInteraction) {
         ChatHistoryReply.open(message, interaction: chatInteraction)
@@ -180,7 +184,8 @@ extension ChatHistoryRowActions {
     static func reactionMessageAction(for messageId: MessageId, interaction chatInteraction: ChatInteraction, canApplyReaction: @escaping () -> Bool) -> (@escaping (Message) -> Void) -> Void {
         let updatingMedia = chatInteraction.interactionContext.account.pendingUpdateMessageManager.updatingMessageMedia
         return { [weak chatInteraction] action in
-            guard let chatInteraction, canApplyReaction() else { return }
+            guard let chatInteraction else { reactionTrace("action: interaction gone"); return }
+            guard canApplyReaction() else { reactionTrace("action: permission denied for \(messageId)"); return }
             _ = (combineLatest(chatInteraction.getMessages([messageId], false), updatingMedia)
             |> take(1)
             |> deliverOnMainQueue).startStandalone(next: { messages, updatingMedia in
@@ -189,7 +194,8 @@ extension ChatHistoryRowActions {
                       !current.flags.contains(.Unsent), !current.flags.contains(.Failed),
                       current.activeEphemeralReplacementMessage == nil,
                       current.adAttribute == nil, !current.containsSecretMedia,
-                      !ChatMessageEligibility.isUnsupported(current) else { return }
+                      !ChatMessageEligibility.isUnsupported(current) else { reactionTrace("action: message guard rejected \(messageId)"); return }
+                reactionTrace("action: run for \(messageId)")
                 if current.extendedMedia is TelegramMediaAction, !current.flags.contains(.ReactionsArePossible) {
                     return
                 }
@@ -213,7 +219,7 @@ extension ChatHistoryRowActions {
 
     static func performQuickReaction(for message: Message, entry: ChatHistoryEntry, interaction chatInteraction: ChatInteraction) -> Bool {
         guard chatInteraction.mode != .preview,
-              reactionIsEligible(for: message, entry: entry, isPeerSavedMessages: chatInteraction.isPeerSavedMessages) else { return false }
+              reactionIsEligible(for: message, entry: entry, isPeerSavedMessages: chatInteraction.isPeerSavedMessages) else { reactionTrace("quick: not eligible \(message.id)"); return false }
         let context = chatInteraction.interactionContext
         let value = ChatHistoryUIHooks.shared.reactionSettings(context).quickReaction
         var reaction: MessageReaction.Reaction?
@@ -256,7 +262,9 @@ extension ChatHistoryRowActions {
         }
         if let reaction = reaction {
             let isRemoving = message.effectiveReactions(isTags: context.peerId == message.id.peerId)?.contains(where: { $0.value == reaction && $0.isSelected }) == true
+            reactionTrace("quick: reaction chosen removing=\(isRemoving)")
             guard isRemoving || reactionPermission(for: message, interaction: chatInteraction)() else {
+                reactionTrace("quick: permission denied")
                 chatInteraction.showRestrictionToast(L.chat.sendReactionRestricted)
                 return false
             }
@@ -264,6 +272,7 @@ extension ChatHistoryRowActions {
                 AppActions.perform(.chatInterfaceFreezeAlert, context)
             } else {
                 chatAnalyticsReact(reaction, message: message, isTags: context.peerId == message.id.peerId, via: .click)
+                reactionTrace("quick: react \(messageId)")
                 context.reactions.react(messageId, reaction: reaction, values: ChatHistoryUIHooks.shared.messageNewReactions(message, reaction.toUpdate(), context.peerId == message.id.peerId))
             }
         }
@@ -467,6 +476,7 @@ extension ChatHistoryRowActions {
                     let isRemoving = value.reaction != .stars && current.effectiveReactions(isTags: isTags)?.contains(where: { $0.value == value.reaction && $0.isSelected }) == true
                     guard isTags || isRemoving || reactionPermission() else { return }
                     let updated = ChatHistoryUIHooks.shared.messageNewReactions(current, value, isTags)
+                    reactionTrace("menu: react \(messageId)")
                     context.reactions.react(messageId, reaction: value.reaction, values: updated, fromRect: fromRect, storeAsRecentlyUsed: true, isLarge: isLarge)
                 })
             }

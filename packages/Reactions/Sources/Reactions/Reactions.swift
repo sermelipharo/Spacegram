@@ -143,6 +143,8 @@ public final class Reactions {
     }
     
     public func react(_ messageId: MessageId, reaction: MessageReaction.Reaction, values: [UpdateMessageReaction], fromRect: NSRect? = nil, storeAsRecentlyUsed: Bool = false, isLarge: Bool = false) {
+        let adding = values.contains(where: { $0.reaction == reaction })
+        NSLog("SGREACT react: message=%@ adding=%d values=%d fromRect=%d", "\(messageId)", adding ? 1 : 0, values.count, fromRect == nil ? 0 : 1)
         if values.contains(where: { $0.reaction == reaction }) {
             recordInteractive(messageId, reaction: reaction, fromRect: fromRect, isLarge: isLarge)
         } else {
