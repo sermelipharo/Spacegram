@@ -2126,6 +2126,9 @@ public class ChatListRowItem: ChatListRow {
         
         switch mode {
         case .chat, .savedMessages:
+            if context.layout == .minimisize && UserDefaults.standard.bool(forKey: "spacegramCompactHideFolders") {
+                return 56
+            }
             return 70
         case .topic:
             return 53 + (searchCaptions?.titleHeight ?? measuredTitleHeight ?? 17)

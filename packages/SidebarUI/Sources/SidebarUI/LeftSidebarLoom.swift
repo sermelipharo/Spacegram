@@ -166,11 +166,14 @@ enum LeftSidebarLoom {
 
     static func row(_ entry: LeftSibarBarEntry, width: CGFloat, context: any AccountContextProtocol, environment: SidebarUIEnvironment, images: LeftSidebarImages) -> (value: Value, height: CGFloat) {
         guard case let .folder(_, selected, folder, unreadCount, hasUnmutedUnread) = entry else { return (.null, 0) }
+        let compact = context.layout == .minimisize
         var icon = FolderIcon(folder).icon(for: selected ? .sidebarActive : .sidebar, image: environment.folderImage)
         var badgeImage: CGImage?
         if unreadCount > 0 {
             let badge = LeftSidebarLoom.badge(count: unreadCount, accent: selected || hasUnmutedUnread)
-            icon = cutout(icon, badge: badge)
+            if !compact {
+                icon = cutout(icon, badge: badge)
+            }
             badgeImage = badge
         }
         let id = "\(folder.sidebarId)"
@@ -179,10 +182,13 @@ enum LeftSidebarLoom {
         attr.append(string: folder.title, color: color, font: .medium(10))
         environment.applyInlineStickers(to: attr, entities: folder.entities, isPremium: context.isPremium, animated: folder.enableAnimations)
         let (textSize, spans) = title(attr, width: max(1, width - 10), color: color, id: id, animated: folder.enableAnimations, images: images)
-        let iconSize = icon.systemSize
+        let iconSize = compact ? NSZeroSize : icon.systemSize
         let ix = ((width - iconSize.width) / 2).rounded()
         let badgeSize = badgeImage?.systemSize ?? .zero
-        let height = 32 + 8 + 8 + textSize.height + 4
+        let height: CGFloat = compact ? 22 + textSize.height + 8 : 32 + 8 + 8 + textSize.height + 4
+        let titleTop: CGFloat = compact ? 22 : 44
+        let badgeTop: CGFloat = compact ? 4 : 4
+        let badgeX: CGFloat = compact ? ((width - badgeSize.width) / 2).rounded() : ix + iconSize.width - floorToScreenPixels(badgeSize.width / 2) - 4
         var label = folder.title
         if unreadCount > 0 {
             label += "\n" + L.voiceOver.chatUnreadMessages(unreadCount)
@@ -192,7 +198,7 @@ enum LeftSidebarLoom {
             ("id", .string(id)),
             ("spans", spans ?? ChatListFiltersLoomLibrary.spans(folder.title, folder.entities)),
             ("selected", .bool(selected)),
-            ("icon", .string(images.put("icon:" + id, icon))),
+            ("icon", .string(compact ? "" : images.put("icon:" + id, icon))),
             ("iw", .double(Double(iconSize.width))),
             ("ih", .double(Double(iconSize.height))),
             ("ix", .double(Double(ix))),
@@ -202,7 +208,9 @@ enum LeftSidebarLoom {
             ("badge", .string(badgeImage.map { images.put("badge:" + id, $0) } ?? "")),
             ("bw", .double(Double(badgeSize.width))),
             ("bh", .double(Double(badgeSize.height))),
-            ("bx", .double(Double(ix + iconSize.width - floorToScreenPixels(badgeSize.width / 2) - 4))),
+            ("bx", .double(Double(badgeX))),
+            ("by", .double(Double(badgeTop))),
+            ("ty", .double(Double(titleTop))),
             ("h", .double(Double(height))),
             ("label", .string(label)),
             ("value", .string(selected ? L.voiceOver.commonSelected : "")),

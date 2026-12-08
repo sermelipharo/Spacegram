@@ -463,9 +463,9 @@ component ChatRow(chat, selectedRow, highlighted = false, edge = false, press = 
             if !active && !lit && !edge && !selectedRow && chat.id != revealing { VStack(spacing: 0) { Spacer(); Divider() }.padding(leading: chat.inset, trailing: 1).fillWidth().fillHeight().opacity(fade).transition("none") }
         }
         if shown && focusPulse.id == chat.id {
-            ChatFocusPulse(height: 70).fillWidth()
+            ChatFocusPulse(height: chat.compact ? chat.height : 70).fillWidth()
         }
-    }.frame(height: 70).fillWidth()
+    }.frame(height: chat.compact ? chat.height : 70).fillWidth()
         .reveal(leading: chat.swipeLeading, trailing: chat.swipeTrailing, trailingInset: 1, surface: litFill, surfaceRadius: 14, surfaceInset: 3) { chatListChrome.swipe(chat.id, action) }
         .pressOpacity(1).tapOnPress(press).onTap { emit("open", chat.id) }.onMenu { emit("menu", chat.id) }.id(chat.id)
         .dropKinds("files,image").onDropHover { emit("dropHover", chat.id, hovering && chat.canDrop) }.onDrop { emit("drop", chat.id, files, pasteboard) }
