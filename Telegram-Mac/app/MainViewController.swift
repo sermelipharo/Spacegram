@@ -398,7 +398,7 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
     }
 
     private func updateCompactInsets() {
-        let top: CGFloat = compactMenuVisible && UserDefaults.standard.bool(forKey: "spacegramCompactHideFolders") ? 40 : 0
+        let top: CGFloat = compactMenuVisible && compactHasFolders && UserDefaults.standard.bool(forKey: "spacegramCompactHideFolders") ? 40 : 0
         tabController.updateContainerContentInsets(NSEdgeInsets(top: top, left: 0, bottom: compactMenuVisible ? compactStripHeight : 0, right: 0), transition: .immediate)
     }
 
