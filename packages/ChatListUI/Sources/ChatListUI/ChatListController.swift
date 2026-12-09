@@ -679,6 +679,7 @@ struct ChatListStateProjection: Equatable {
         let tabs: [ChatListFilter]
         let showTags: Bool
         let requestTimestamp: TimeInterval
+        let badges: ChatListFilterBadges
     }
     let activities: PeerListState.InputActivities
     let appear: PeerListState.AppearMode
@@ -704,7 +705,7 @@ struct ChatListStateProjection: Equatable {
         self.mode = state.mode
         self.selectedForum = state.selectedForum
         self.splitState = state.splitState
-        self.filterData = Filter(filter: state.filterData.filter, tabs: state.filterData.tabs, showTags: state.filterData.showTags, requestTimestamp: state.filterData.requestTimestamp)
+        self.filterData = Filter(filter: state.filterData.filter, tabs: state.filterData.tabs, showTags: state.filterData.showTags, requestTimestamp: state.filterData.requestTimestamp, badges: state.filterData.badges)
     }
 }
 
@@ -1398,7 +1399,7 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
                 let selectedId = ChatListUIHooks.shared.chatListFilterId(filterData.filter)
                 let selectedIndex = tabs.firstIndex(where: { ChatListUIHooks.shared.chatListFilterId($0) == selectedId }) ?? 0
                 for (order, tab) in tabs.prefix(selectedIndex + 1).enumerated() {
-                    let badge = filterData.badges.count(for: tab)
+                    let badge = state.filterData.badges.count(for: tab)
                     mapped.append(.folder(tab, order: order, selected: order == selectedIndex, unreadCount: badge?.count ?? 0, hasUnmutedUnread: badge?.hasUnmutedUnread ?? false))
                 }
             }
