@@ -1806,6 +1806,7 @@ extension ChatLoomHistoryList: ChatLoomDrawnRowHost {
                 if action == "hold", reaction.value.value == .stars {
                     reaction.starReact()
                 } else if action == "tap" {
+                    NSLog("SGREACT drawn tap: id=%@", id)
                     if reaction.mode == .tag, let event = NSApp.currentEvent, event.type == .leftMouseUp, let root = self?.root,
                        ChatLoomDrawnReactions.showMenu(reaction, event: event, root: root) {
                         return

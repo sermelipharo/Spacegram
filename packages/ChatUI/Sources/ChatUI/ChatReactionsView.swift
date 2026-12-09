@@ -669,6 +669,7 @@ public final class ChatReactionsLayout {
                             return
                         }
                         chatAnalyticsReact(value, message: message, isTags: mode == .tag, via: .click)
+                        NSLog("SGREACT chip tap: message=%@ removing=%d stars=%d", "\(message.id)", isRemoving ? 1 : 0, value == .stars ? 1 : 0)
                         if value == .stars {
                             sendStars()
                         } else {
