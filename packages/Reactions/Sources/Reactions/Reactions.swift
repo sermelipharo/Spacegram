@@ -5,6 +5,19 @@ import Postbox
 import Foundation
 import InAppSettings
 
+public func sgReactTrace(_ text: String) {
+    NSLog("SGREACT %@", text)
+    let line = "\(Date()) \(text)\n"
+    let url = URL(fileURLWithPath: "/tmp/sgreact.log")
+    if let handle = try? FileHandle(forWritingTo: url) {
+        handle.seekToEndOfFile()
+        handle.write(Data(line.utf8))
+        try? handle.close()
+    } else {
+        try? line.write(to: url, atomically: false, encoding: .utf8)
+    }
+}
+
 public final class Reactions {
 
     private let engine: TelegramEngine
@@ -144,7 +157,7 @@ public final class Reactions {
     
     public func react(_ messageId: MessageId, reaction: MessageReaction.Reaction, values: [UpdateMessageReaction], fromRect: NSRect? = nil, storeAsRecentlyUsed: Bool = false, isLarge: Bool = false) {
         let adding = values.contains(where: { $0.reaction == reaction })
-        NSLog("SGREACT react: message=%@ adding=%d values=%d fromRect=%d", "\(messageId)", adding ? 1 : 0, values.count, fromRect == nil ? 0 : 1)
+        sgReactTrace("react: message=\(messageId) adding=\(adding ? 1 : 0) values=\(values.count) fromRect=\(fromRect == nil ? 0 : 1)")
         if values.contains(where: { $0.reaction == reaction }) {
             recordInteractive(messageId, reaction: reaction, fromRect: fromRect, isLarge: isLarge)
         } else {

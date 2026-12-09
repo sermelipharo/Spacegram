@@ -108,7 +108,7 @@ extension ChatHistoryRowActions {
 }
 
 func reactionTrace(_ text: String) {
-    NSLog("SGREACT %@", text)
+    sgReactTrace(text)
 }
 
 extension ChatHistoryRowActions {

@@ -669,7 +669,7 @@ public final class ChatReactionsLayout {
                             return
                         }
                         chatAnalyticsReact(value, message: message, isTags: mode == .tag, via: .click)
-                        NSLog("SGREACT chip tap: message=%@ removing=%d stars=%d", "\(message.id)", isRemoving ? 1 : 0, value == .stars ? 1 : 0)
+                        sgReactTrace("chip tap: message=\(message.id) removing=\(isRemoving ? 1 : 0) stars=\(value == .stars ? 1 : 0)")
                         if value == .stars {
                             sendStars()
                         } else {
@@ -1947,7 +1947,7 @@ final class ChatReactionsView : ChatLayerSceneView {
                 let hasSelected = self.reactions.contains(where: { $0.value.value == reaction && $0.value.isSelected })
                 let hasView = self.getView(reaction) != nil
                 let interactiveValue = hasSelected && hasView ? layout.context.reactions.takeInteractive(layout.message.id, reaction: reaction) : nil
-                NSLog("SGREACT landing: message=%@ selected=%d view=%d interactive=%d", "\(layout.message.id)", hasSelected ? 1 : 0, hasView ? 1 : 0, interactiveValue == nil ? 0 : 1)
+                sgReactTrace("landing: message=\(layout.message.id) selected=\(hasSelected ? 1 : 0) view=\(hasView ? 1 : 0) interactive=\(interactiveValue == nil ? 0 : 1)")
                 guard hasSelected,
                       let view = self.getView(reaction),
                       let interactive = interactiveValue else {
