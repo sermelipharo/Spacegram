@@ -104,10 +104,9 @@ struct ReactionPickerReveal {
             NSValue(rect: CGRect(origin: layer.bounds.origin, size: frame.size))
         }
         let positions = frames.map { frame in
-            let anchorY = layer.isGeometryFlipped ? layer.anchorPoint.y : (1 - layer.anchorPoint.y)
-            return NSValue(point: CGPoint(
+            NSValue(point: CGPoint(
                 x: layer.position.x + frame.minX - target.minX + (frame.width - target.width) * layer.anchorPoint.x,
-                y: layer.position.y + frame.minY - target.minY + (frame.height - target.height) * anchorY
+                y: layer.position.y + frame.minY - target.minY + (frame.height - target.height) * layer.anchorPoint.y
             ))
         }
         let group = CAAnimationGroup()

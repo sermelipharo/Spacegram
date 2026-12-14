@@ -4,7 +4,6 @@ import LoomCore
 import TelegramContext
 import TelegramCore
 import TelegramTheme
-import TelegramUtils
 
 public func EmojiesController(
     _ context: any AccountContextProtocol,
@@ -14,7 +13,6 @@ public func EmojiesController(
     color: NSColor? = nil,
     ignorePremium: Bool = false,
     orderedTags: [RecentReactionItem]? = nil,
-    allowedReactions: [ContextReaction]? = nil,
     glass: Bool = false,
     glassSurface: Bool = false,
     bottomInset: CGFloat = 0,
@@ -28,7 +26,6 @@ public func EmojiesController(
         color: color,
         ignorePremium: ignorePremium,
         orderedTags: orderedTags,
-        allowedReactions: allowedReactions,
         glass: glass,
         glassSurface: glassSurface,
         bottomInset: bottomInset,
