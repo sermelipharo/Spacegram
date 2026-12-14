@@ -505,8 +505,8 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
         for layout in layouts {
             var content = ChatLoomDrawnRichTextContent(theme: theme, photo: photo, hostsMedia: true)
             let mapped = content.map(layout, at: .zero)
-            guard mapped, content.hasText else {
-                sgReactTrace("rich undrawable: mapped=\(mapped) hasText=\(content.hasText) items=\(layout.items.count)")
+            guard mapped, content.hasContent else {
+                sgReactTrace("rich undrawable: mapped=\(mapped) hasContent=\(content.hasContent) items=\(layout.items.count) first=\(String(String(describing: layout.items.first).prefix(160)))")
                 return false
             }
         }

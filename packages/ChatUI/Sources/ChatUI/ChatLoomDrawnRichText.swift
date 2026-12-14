@@ -310,6 +310,10 @@ struct ChatLoomDrawnRichTextContent {
         self.spoilersRevealed = spoilersRevealed
     }
 
+    var hasContent: Bool {
+        return !pieces.isEmpty
+    }
+
     var hasText: Bool {
         func containsText(_ piece: Piece) -> Bool {
             switch piece {
