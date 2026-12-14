@@ -59,28 +59,46 @@ public enum GroupCallSettingsLoomLibrary {
         case .unmuted?: muted = .bool(false)
         case nil: muted = .null
         }
-        return .record([
-            "ready": .bool(true),
-            "title": call.title.map { .string($0) } ?? .null,
-            "canManage": .bool(call.canManageCall),
-            "isStream": .bool(call.isStream),
-            "scheduledAt": call.scheduleTimestamp.map { .int(Int($0)) } ?? .null,
-            "peer": peer.map { .record(["isCreator": .bool($0.groupAccess.isCreator)]) } ?? .null,
-            "callPeer": state.peer.map { .record(["isChannel": .bool($0.isChannel), "isGigagroup": .bool($0.isGigagroup)]) } ?? .null,
-            "hasActiveVideo": .bool(!state.videoActive(.list).isEmpty),
-            "recordingStart": call.recordingStartTimestamp.map { .int(Int($0)) } ?? .null,
-            "timeOffset": .int(Int(timeOffset)),
-            "mutedByDefault": muted,
-            "messagesEnabled": call.messagesEnabled.map { .record(["canChange": .bool($0.canChange), "isEnabled": .bool($0.isEnabled)]) } ?? .null,
-            "joinAs": .string(String(joinAs.toInt64())),
-            "account": peerRecord(accountPeer, subscribers: nil),
-            "peers": list.map { .list($0.map { peerRecord($0.peer._asPeer(), subscribers: $0.subscribers) }) } ?? .null,
-            "mode": .string(mode(settings.mode)),
-            "shortcut": settings.pushToTalk.map { .string($0.string) } ?? .null,
-            "noise": .bool(settings.noiseSuppression),
-            "permission": permission.map { .bool($0) } ?? .null,
-            "credentials": credentials.map { .record(["keyLength": .int($0.streamKey.count), "revision": .int(revision)]) } ?? .null,
-        ])
+        var fields: [String: Value] = ["ready": .bool(true)]
+        let v_title: Value = call.title.map { .string($0) } ?? .null
+        fields["title"] = v_title
+        let v_canManage: Value = .bool(call.canManageCall)
+        fields["canManage"] = v_canManage
+        let v_isStream: Value = .bool(call.isStream)
+        fields["isStream"] = v_isStream
+        let v_scheduledAt: Value = call.scheduleTimestamp.map { .int(Int($0)) } ?? .null
+        fields["scheduledAt"] = v_scheduledAt
+        let v_peer: Value = peer.map { .record(["isCreator": .bool($0.groupAccess.isCreator)]) } ?? .null
+        fields["peer"] = v_peer
+        let v_callPeer: Value = state.peer.map { .record(["isChannel": .bool($0.isChannel), "isGigagroup": .bool($0.isGigagroup)]) } ?? .null
+        fields["callPeer"] = v_callPeer
+        let v_hasActiveVideo: Value = .bool(!state.videoActive(.list).isEmpty)
+        fields["hasActiveVideo"] = v_hasActiveVideo
+        let v_recordingStart: Value = call.recordingStartTimestamp.map { .int(Int($0)) } ?? .null
+        fields["recordingStart"] = v_recordingStart
+        let v_timeOffset: Value = .int(Int(timeOffset))
+        fields["timeOffset"] = v_timeOffset
+        let v_mutedByDefault: Value = muted
+        fields["mutedByDefault"] = v_mutedByDefault
+        let v_messagesEnabled: Value = call.messagesEnabled.map { .record(["canChange": .bool($0.canChange), "isEnabled": .bool($0.isEnabled)]) } ?? .null
+        fields["messagesEnabled"] = v_messagesEnabled
+        let v_joinAs: Value = .string(String(joinAs.toInt64()))
+        fields["joinAs"] = v_joinAs
+        let v_account: Value = peerRecord(accountPeer, subscribers: nil)
+        fields["account"] = v_account
+        let v_peers: Value = list.map { .list($0.map { peerRecord($0.peer._asPeer(), subscribers: $0.subscribers) }) } ?? .null
+        fields["peers"] = v_peers
+        let v_mode: Value = .string(mode(settings.mode))
+        fields["mode"] = v_mode
+        let v_shortcut: Value = settings.pushToTalk.map { .string($0.string) } ?? .null
+        fields["shortcut"] = v_shortcut
+        let v_noise: Value = .bool(settings.noiseSuppression)
+        fields["noise"] = v_noise
+        let v_permission: Value = permission.map { .bool($0) } ?? .null
+        fields["permission"] = v_permission
+        let v_credentials: Value = credentials.map { .record(["keyLength": .int($0.streamKey.count), "revision": .int(revision)]) } ?? .null
+        fields["credentials"] = v_credentials
+        return Value.record(fields)
     }
 
     private static func peerRecord(_ peer: Peer, subscribers: Int32?) -> Value {
