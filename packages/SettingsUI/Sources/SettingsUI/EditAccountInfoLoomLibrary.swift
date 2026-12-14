@@ -211,36 +211,43 @@ enum EditAccountInfoLoomLibrary {
         case nil: birthdayPrivacy = .null
         }
 
-        let cachedProfile: Value = cache.map { cached in
-            .record([
-                "about": cached.about.map(Value.string) ?? .null,
-                "formattedBirthday": cached.birthday.map { .string($0.formatted) } ?? .null,
-                "businessHoursTimeZoneId": cached.businessHours.map { .string($0.timezoneId) } ?? .null,
-                "businessLocationAddress": cached.businessLocation.map { .string($0.address) } ?? .null,
-            ])
-        } ?? .null
+        var cachedProfile: Value = .null
+        if let cached = cache {
+            var cachedFields: [String: Value] = [:]
+            cachedFields["about"] = cached.about.map(Value.string) ?? Value.null
+            cachedFields["formattedBirthday"] = cached.birthday.map { Value.string($0.formatted) } ?? Value.null
+            cachedFields["businessHoursTimeZoneId"] = cached.businessHours.map { Value.string($0.timezoneId) } ?? Value.null
+            cachedFields["businessLocationAddress"] = cached.businessLocation.map { Value.string($0.address) } ?? Value.null
+            cachedProfile = Value.record(cachedFields)
+        }
 
-        return .record([
-            "firstName": peer.firstName.map(Value.string) ?? .null,
-            "lastName": peer.lastName.map(Value.string) ?? .null,
-            "cachedProfile": cachedProfile,
-            "defaultAboutLimit": .int(defaultAboutLimit),
-            "premiumAboutLimit": .int(premiumAboutLimit),
-            "premium": .bool(premium),
-            "birthdayPrivacy": birthdayPrivacy,
-            "username": peer.username.map(Value.string) ?? .null,
-            "usernames": .list(peer.usernames.map { username in
-                .record(["username": .string(username.username), "isActive": .bool(username.isActive)])
-            }),
-            "phone": peer.phone.map(Value.string) ?? .null,
-            "formattedPhone": formattedPhone.map(Value.string) ?? .null,
-            "channel": channel.map(channelRecord) ?? .null,
-            "avatar": .string(avatar),
-            "nameColor": .string(nameColor),
-            "nameColorWidth": nameColorWidth.map(Value.int) ?? .null,
-            "uploadProgress": uploadProgress.map { .double(Double($0)) } ?? .null,
-            "uploadImage": uploadImage.map(Value.string) ?? .null,
-        ])
+        var usernameValues: [Value] = []
+        for username in peer.usernames {
+            var usernameFields: [String: Value] = [:]
+            usernameFields["username"] = Value.string(username.username)
+            usernameFields["isActive"] = Value.bool(username.isActive)
+            usernameValues.append(Value.record(usernameFields))
+        }
+
+        var fields: [String: Value] = [:]
+        fields["firstName"] = peer.firstName.map(Value.string) ?? Value.null
+        fields["lastName"] = peer.lastName.map(Value.string) ?? Value.null
+        fields["cachedProfile"] = cachedProfile
+        fields["defaultAboutLimit"] = Value.int(defaultAboutLimit)
+        fields["premiumAboutLimit"] = Value.int(premiumAboutLimit)
+        fields["premium"] = Value.bool(premium)
+        fields["birthdayPrivacy"] = birthdayPrivacy
+        fields["username"] = peer.username.map(Value.string) ?? Value.null
+        fields["usernames"] = Value.list(usernameValues)
+        fields["phone"] = peer.phone.map(Value.string) ?? Value.null
+        fields["formattedPhone"] = formattedPhone.map(Value.string) ?? Value.null
+        fields["channel"] = channel.map(channelRecord) ?? Value.null
+        fields["avatar"] = Value.string(avatar)
+        fields["nameColor"] = Value.string(nameColor)
+        fields["nameColorWidth"] = nameColorWidth.map(Value.int) ?? Value.null
+        fields["uploadProgress"] = uploadProgress.map { Value.double(Double($0)) } ?? Value.null
+        fields["uploadImage"] = uploadImage.map(Value.string) ?? Value.null
+        return Value.record(fields)
     }
 
     private static func channelRecord(_ channel: EnginePeer) -> Value {
