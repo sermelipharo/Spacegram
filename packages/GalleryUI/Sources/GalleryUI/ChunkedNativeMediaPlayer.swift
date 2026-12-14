@@ -163,3 +163,10 @@ public final class ChunkedNativeMediaPlayer : View, UniversalVideoContentView {
         self.mediaPlayerView.setVideoLayerGravity(gravity)
     }
 }
+
+extension ChunkedNativeMediaPlayer: VideoGeometryReporting {
+    public var onVideoGeometry: ((_ rotationAngle: Double, _ aspect: Double) -> Void)? {
+        get { mediaPlayerView.onVideoGeometry }
+        set { mediaPlayerView.onVideoGeometry = newValue }
+    }
+}

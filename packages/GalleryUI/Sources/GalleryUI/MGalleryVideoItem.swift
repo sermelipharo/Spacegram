@@ -74,6 +74,10 @@ public class MGalleryVideoItem: MGalleryItem {
             }
         }))
 
+        controller.onVideoDisplayAspect = { [weak self] aspect in
+            self?.applyDisplayAspect(aspect)
+        }
+
         controller.togglePictureInPictureImpl = { [weak self] enter, control in
             guard let `self` = self else {return}
             if enter, let viewer = viewer {
@@ -202,6 +206,22 @@ public class MGalleryVideoItem: MGalleryItem {
         return media.previewRepresentations.last?.dimensions.size
     }
     
+    private func applyDisplayAspect(_ aspect: CGFloat) {
+        guard aspect.isFinite, aspect > 0, examinatedSize == nil else { return }
+        if let declared = media.dimensions?.size, declared.width > 0, declared.height > 0 {
+            let declaredRatio: CGFloat = declared.width / declared.height
+            if abs(declaredRatio - aspect) / aspect < 0.02 {
+                return
+            }
+        }
+        let base: CGFloat = 1000
+        examinatedSize = CGSize(width: base * aspect, height: base)
+        size.set(.single(sizeValue))
+        if let magnify = controller.genericView.superview?.superview as? MagnifyView {
+            magnify.contentSize = rotatedContentSize(for: controller.genericView.rotation)
+        }
+    }
+
     private func requestDimensions() {
         if examinatedSize == nil {
             dimensionsDisposable.set((context.account.postbox.mediaBox.resourceData(media.resource)

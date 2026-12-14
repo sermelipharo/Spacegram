@@ -24,6 +24,10 @@ import FoundationUtils
 import ObjcUtils
 import TelegramMediaResources
 
+public protocol VideoGeometryReporting: AnyObject {
+    var onVideoGeometry: ((_ rotationAngle: Double, _ aspect: Double) -> Void)? { get set }
+}
+
 public final class NativeMediaPlayer : View, UniversalVideoContentView {
     
     
@@ -159,5 +163,12 @@ public final class NativeMediaPlayer : View, UniversalVideoContentView {
     
     public func setVideoLayerGravity(_ gravity: AVLayerVideoGravity) {
         self.mediaPlayerView.setVideoLayerGravity(gravity)
+    }
+}
+
+extension NativeMediaPlayer: VideoGeometryReporting {
+    public var onVideoGeometry: ((_ rotationAngle: Double, _ aspect: Double) -> Void)? {
+        get { mediaPlayerView.onVideoGeometry }
+        set { mediaPlayerView.onVideoGeometry = newValue }
     }
 }

@@ -261,7 +261,18 @@ public class SVideoController: GenericViewController<SVideoView>, PictureInPictu
         return (status.timestamp, status.duration)
     }
 
+    public var onVideoDisplayAspect: ((CGFloat) -> Void)?
+
     private func bind(player: (UniversalVideoContentView & NSView)) {
+        if let reporter = player as? VideoGeometryReporting {
+            reporter.onVideoGeometry = { [weak self] rotationAngle, aspect in
+                let rotated: Bool = abs(sin(rotationAngle)) > 0.1
+                let display: CGFloat = rotated ? CGFloat(1.0 / aspect) : CGFloat(aspect)
+                Queue.mainQueue().async {
+                    self?.onVideoDisplayAspect?(display)
+                }
+            }
+        }
         playerStatus.set(player.status |> deliverOnMainQueue)
         playerBufferingStatus.set(player.bufferingStatus |> deliverOnMainQueue)
         guard !(player is ReleasedVideoContentView) else {

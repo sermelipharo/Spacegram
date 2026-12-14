@@ -67,6 +67,8 @@ public final class MediaPlayerSurface {
         videoLayer?.videoGravity = gravity
     }
 
+    public var onVideoGeometry: ((_ rotationAngle: Double, _ aspect: Double) -> Void)?
+
     public func setVideoGeometry(rotationAngle: Double, aspect: Double) {
         guard rotationAngle.isFinite, aspect.isFinite, aspect > 0.0 else {
             return
@@ -74,6 +76,7 @@ public final class MediaPlayerSurface {
         if self.currentRotationAngle != rotationAngle || self.currentAspect != aspect {
             self.currentRotationAngle = rotationAngle
             self.currentAspect = aspect
+            self.onVideoGeometry?(rotationAngle, aspect)
             var transform = CGAffineTransform(rotationAngle: CGFloat(rotationAngle))
             if abs(sin(rotationAngle)) > 0.1 {
                 transform = transform.scaledBy(x: CGFloat(aspect), y: CGFloat(1.0 / aspect))
@@ -477,6 +480,11 @@ public final class MediaPlayerView: View {
 
     public func setVideoLayerGravity(_ gravity: AVLayerVideoGravity) {
         self.surface.setVideoLayerGravity(gravity)
+    }
+
+    public var onVideoGeometry: ((_ rotationAngle: Double, _ aspect: Double) -> Void)? {
+        get { self.surface.onVideoGeometry }
+        set { self.surface.onVideoGeometry = newValue }
     }
 
     public var state: (timebase: CMTimebase, requestFrames: Bool, rotationAngle: Double, aspect: Double)? {
