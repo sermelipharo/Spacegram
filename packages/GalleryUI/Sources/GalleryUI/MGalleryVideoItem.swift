@@ -203,7 +203,7 @@ public class MGalleryVideoItem: MGalleryItem {
     }
     
     private func requestDimensions() {
-        if media.dimensions == nil, examinatedSize == nil {
+        if examinatedSize == nil {
             dimensionsDisposable.set((context.account.postbox.mediaBox.resourceData(media.resource)
                 |> filter { $0.complete }
                 |> take(1)
@@ -214,7 +214,14 @@ public class MGalleryVideoItem: MGalleryItem {
                         |> map { ($0, sourceSize) }
                 }
                 |> deliverOnMainQueue).start(next: { [weak self] image, sourceSize in
-                    guard let self, self.hasRequested, let image, let sourceSize else { return }
+                    guard let self, self.hasRequested, let image, let sourceSize, sourceSize.width > 0, sourceSize.height > 0 else { return }
+                    if let declared = self.media.dimensions?.size, declared.width > 0, declared.height > 0 {
+                        let declaredRatio: CGFloat = declared.width / declared.height
+                        let actualRatio: CGFloat = sourceSize.width / sourceSize.height
+                        if abs(declaredRatio - actualRatio) / actualRatio < 0.02 {
+                            return
+                        }
+                    }
                     self.examinatedSize = sourceSize
                     self.size.set(.single(self.sizeValue))
                     self.image.set(.single(GPreviewValueClass(.image(NSImage(cgImage: image, size: self.sizeValue), nil))))
