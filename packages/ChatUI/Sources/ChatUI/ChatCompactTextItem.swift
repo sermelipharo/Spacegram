@@ -17,6 +17,7 @@ import TelegramTheme
 import TelegramUtils
 import MessageUtils
 import PremiumStatusUI
+import Reactions
 import HostedRows
 import TGUIKit
 
@@ -503,7 +504,11 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
         }
         for layout in layouts {
             var content = ChatLoomDrawnRichTextContent(theme: theme, photo: photo, hostsMedia: true)
-            guard content.map(layout, at: .zero), content.hasText else { return false }
+            let mapped = content.map(layout, at: .zero)
+            guard mapped, content.hasText else {
+                sgReactTrace("rich undrawable: mapped=\(mapped) hasText=\(content.hasText) items=\(layout.items.count)")
+                return false
+            }
         }
         return true
     }

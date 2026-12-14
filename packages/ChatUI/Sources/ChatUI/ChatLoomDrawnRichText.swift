@@ -13,6 +13,7 @@ import TelegramMediaResources
 import TelegramMediaUtils
 import TelegramTheme
 import HostedRows
+import Reactions
 import TGUIKit
 
 final class ChatLoomDrawnRichTextHost {
@@ -387,7 +388,10 @@ struct ChatLoomDrawnRichTextContent {
         for (index, item) in layout.items.enumerated() {
             scope = "\(saved.0)\(index)."
             local = 0
-            guard map(item, at: origin) else { return false }
+            guard map(item, at: origin) else {
+                sgReactTrace("rich reject: item \(index) \(String(String(describing: item).prefix(240)))")
+                return false
+            }
         }
         return true
     }
