@@ -167,6 +167,10 @@ extension ChatController {
         }
     }
 
+    public func saveScrollStateNow() {
+        chatInteraction.saveState(scrollState: immediateScrollState())
+    }
+
     func immediateScrollState() -> ChatInterfaceHistoryScrollState? {
         
         var message:Message?
